@@ -84,7 +84,7 @@ export const INDIA_CITY_PRESETS: CityPreset[] = [
 export async function fetchNearbyHospitals(
   lat: number,
   lng: number,
-  radiusMeters = 8000,
+  radiusMeters = 5000,
   language: LanguageCode = 'en',
 ): Promise<NearbyHospitalsResponse> {
   const res = await fetch(
@@ -109,4 +109,21 @@ export async function geocodeIndianLocation(
     throw new Error(data.error || 'Failed to look up location.');
   }
   return data.results || [];
+}
+
+export async function reverseGeocodeLocation(
+  lat: number,
+  lng: number,
+  language: LanguageCode = 'en',
+): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `/api/location/reverse?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&lang=${encodeURIComponent(language)}`,
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as { label?: string | null };
+    return data.label || null;
+  } catch {
+    return null;
+  }
 }

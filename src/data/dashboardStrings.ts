@@ -77,6 +77,12 @@ export interface DashboardStrings {
     manualPlaceholder: string;
     searchBtn: string;
     quickLookupLabel: string;
+    radiusLabel: string;
+    matchingAreasLabel: string;
+    adjustPinHint: string;
+    yourPinLabel: string;
+    gpsAccuracyLabel: string;
+    coarseLocationWarning: string;
     showingNear: string;
     sourceLabel: string;
     foundLabel: string;
@@ -86,6 +92,13 @@ export interface DashboardStrings {
     erNotVerified: string;
     callBtn: string;
     navigateMaps: string;
+    hospitalTag: string;
+    clinicTag: string;
+    closestBadge: string;
+    meterUnit: string;
+    kmUnit: string;
+    liveGpsActive: string;
+    fetchingLiveGps: string;
   };
   responders: {
     title: string;
@@ -319,19 +332,33 @@ export const DASHBOARD_STRINGS: Record<LanguageCode, DashboardStrings> = {
         'Your coordinates are used only to search for real nearby hospitals and calculate distance. Coordinates are not saved after you clear or close this screen.',
       refreshGps: 'Refresh My GPS Location',
       allowLocationBtn: 'Allow Location & Find Hospitals',
-      manualPlaceholder: 'Or enter city/area (e.g., Jayanagar, Bengaluru)',
+      manualPlaceholder: 'Enter street, area, or pincode (e.g., Jayanagar 4th Block, Bengaluru)',
       searchBtn: 'Search',
       quickLookupLabel: 'Quick Indian city lookup:',
-      showingNear: 'Showing results near',
+      radiusLabel: 'Search radius:',
+      matchingAreasLabel: 'Other matching areas:',
+      adjustPinHint: 'Tap anywhere on the map or drag the blue pin to place it directly on your house.',
+      yourPinLabel: 'Your house / search pin',
+      gpsAccuracyLabel: 'Location accuracy',
+      coarseLocationWarning:
+        'Your browser reported an approximate IP/network location (±{km} km away). Enter your exact street/area above or tap your house on the map to see hospitals right next to you.',
+      showingNear: 'Showing closest hospitals near',
       sourceLabel: 'Source',
       foundLabel: 'Found',
       noneFound:
-        'No hospitals were returned within 8 km in the directory for this point. Please search a nearby town or dial 108 / 112 for ambulance guidance.',
+        'No hospitals were returned within this radius in the directory. Try increasing the radius above, moving your pin, or dial 108 / 112 for ambulance guidance.',
       phoneLabel: 'Phone',
       notListed: 'Not listed in directory',
       erNotVerified: 'Emergency room / bed availability not verified',
       callBtn: 'Call',
       navigateMaps: 'Navigate in Google Maps',
+      hospitalTag: 'Hospital',
+      clinicTag: 'Clinic / Centre',
+      closestBadge: 'Closest',
+      meterUnit: 'm',
+      kmUnit: 'km',
+      liveGpsActive: 'Live GPS active',
+      fetchingLiveGps: 'Fetching your real-time GPS location…',
     },
     responders: {
       title: 'Verified Emergency Responder Network',
@@ -583,19 +610,33 @@ export const DASHBOARD_STRINGS: Record<LanguageCode, DashboardStrings> = {
         'ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆಗಳನ್ನು ಹುಡುಕಲು ಮತ್ತು ದೂರವನ್ನು ಲೆಕ್ಕಹಾಕಲು ಮಾತ್ರ ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ಬಳಸಲಾಗುತ್ತದೆ. ಈ ಪರದೆ ಮುಚ್ಚಿದ ನಂತರ ಸ್ಥಳವನ್ನು ಉಳಿಸಲಾಗುವುದಿಲ್ಲ.',
       refreshGps: 'ನನ್ನ GPS ಸ್ಥಳವನ್ನು ನವೀಕರಿಸಿ',
       allowLocationBtn: 'ಸ್ಥಳ ಅನುಮತಿ ನೀಡಿ ಮತ್ತು ಆಸ್ಪತ್ರೆ ಹುಡುಕಿ',
-      manualPlaceholder: 'ಅಥವಾ ನಗರ/ಪ್ರದೇಶ ಟೈಪ್ ಮಾಡಿ (ಉದಾ: ಜಯನಗರ, ಬೆಂಗಳೂರು)',
+      manualPlaceholder: 'ರಸ್ತೆ, ಬಡಾವಣೆ ಅಥವಾ ಪಿನ್‌ಕೋಡ್ ಟೈಪ್ ಮಾಡಿ (ಉದಾ: ಜಯನಗರ 4ನೇ ಬ್ಲಾಕ್, ಬೆಂಗಳೂರು)',
       searchBtn: 'ಹುಡುಕಿ',
       quickLookupLabel: 'ತ್ವರಿತ ನಗರ ಆಯ್ಕೆ:',
-      showingNear: 'ಹತ್ತಿರದ ಫಲಿತಾಂಶಗಳು:',
+      radiusLabel: 'ಹುಡುಕಾಟ ವ್ಯಾಪ್ತಿ:',
+      matchingAreasLabel: 'ಇತರ ಹೊಂದಾಣಿಕೆಯ ಪ್ರದೇಶಗಳು:',
+      adjustPinHint: 'ನಿಮ್ಮ ಮನೆಯ ನಿಖರ ಸ್ಥಳಕ್ಕೆ ನಕ್ಷೆಯ ಮೇಲೆ ಎಲ್ಲಿಯಾದರೂ ಒತ್ತಿರಿ ಅಥವಾ ನೀಲಿ ಪಿನ್ ಅನ್ನು ಎಳೆಯಿರಿ.',
+      yourPinLabel: 'ನಿಮ್ಮ ಮನೆ / ಹುಡುಕಾಟ ಸ್ಥಳ',
+      gpsAccuracyLabel: 'ಸ್ಥಳದ ನಿಖರತೆ',
+      coarseLocationWarning:
+        'ನಿಮ್ಮ ಬ್ರೌಸರ್ ಅಂದಾಜು ಸ್ಥಳವನ್ನು ಮಾತ್ರ ನೀಡಿದೆ (±{km} ಕಿ.ಮೀ ವ್ಯತ್ಯಾಸ). ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆಗಳಿಗಾಗಿ ಮೇಲೆ ನಿಮ್ಮ ರಸ್ತೆ/ಬಡಾವಣೆ ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ನಕ್ಷೆಯ ಮೇಲೆ ನಿಮ್ಮ ಮನೆಯನ್ನು ಒತ್ತಿರಿ.',
+      showingNear: 'ಅತ್ಯಂತ ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆಗಳು:',
       sourceLabel: 'ಮೂಲ',
       foundLabel: 'ಸಿಕ್ಕಿದ್ದು',
       noneFound:
-        'ಈ ಸ್ಥಳದಿಂದ 8 ಕಿ.ಮೀ ಒಳಗೆ ಪಟ್ಟಿಯಲ್ಲಿ ಆಸ್ಪತ್ರೆಗಳು ಕಂಡುಬಂದಿಲ್ಲ. ಹತ್ತಿರದ ಪಟ್ಟಣವನ್ನು ಹುಡುಕಿ ಅಥವಾ 108 / 112 ಗೆ ಕರೆ ಮಾಡಿ.',
+        'ಈ ವ್ಯಾಪ್ತಿಯಲ್ಲಿ ಪಟ್ಟಿಯಲ್ಲಿ ಆಸ್ಪತ್ರೆಗಳು ಕಂಡುಬಂದಿಲ್ಲ. ಮೇಲೆ ವ್ಯಾಪ್ತಿಯನ್ನು ಹೆಚ್ಚಿಸಿ, ಪಿನ್ ಬದಲಾಯಿಸಿ ಅಥವಾ 108 / 112 ಗೆ ಕರೆ ಮಾಡಿ.',
       phoneLabel: 'ಫೋನ್',
       notListed: 'ಪಟ್ಟಿಯಲ್ಲಿ ಫೋನ್ ಸಂಖ್ಯೆ ಇಲ್ಲ',
       erNotVerified: 'ತುರ್ತು ಕೋಣೆ / ಹಾಸಿಗೆ ಲಭ್ಯತೆ ದೃಢೀಕರಿಸಲಾಗಿಲ್ಲ',
       callBtn: 'ಕರೆ ಮಾಡಿ',
       navigateMaps: 'Google Maps ನಲ್ಲಿ ಮಾರ್ಗ ನೋಡಿ',
+      hospitalTag: 'ಆಸ್ಪತ್ರೆ',
+      clinicTag: 'ಕ್ಲಿನಿಕ್ / ಕೇಂದ್ರ',
+      closestBadge: 'ಅತ್ಯಂತ ಹತ್ತಿರ',
+      meterUnit: 'ಮೀ',
+      kmUnit: 'ಕಿ.ಮೀ',
+      liveGpsActive: 'ನೇರ GPS ಸಕ್ರಿಯವಾಗಿದೆ',
+      fetchingLiveGps: 'ನಿಮ್ಮ ನೈಜ-ಸಮಯದ GPS ಸ್ಥಳವನ್ನು ಪಡೆಯುತ್ತಿದೆ…',
     },
     responders: {
       title: 'ಪರಿಶೀಲಿಸಿದ ತುರ್ತು ಸಹಾಯಕರ ಜಾಲ',
@@ -842,19 +883,33 @@ export const DASHBOARD_STRINGS: Record<LanguageCode, DashboardStrings> = {
         'आपके निर्देशांक केवल नज़दीकी अस्पताल खोजने और दूरी की गणना करने के लिए उपयोग किए जाते हैं। यह स्क्रीन बंद करने पर लोकेशन सहेजी नहीं जाती।',
       refreshGps: 'मेरा GPS स्थान रीफ़्रेश करें',
       allowLocationBtn: 'लोकेशन अनुमति दें और अस्पताल खोजें',
-      manualPlaceholder: 'या शहर/क्षेत्र लिखें (जैसे: जयनगर, बेंगलुरु)',
+      manualPlaceholder: 'गली, मोहल्ला या पिनकोड लिखें (जैसे: जयनगर 4 ब्लॉक, बेंगलुरु)',
       searchBtn: 'खोजें',
       quickLookupLabel: 'त्वरित शहर चुनें:',
-      showingNear: 'के नज़दीकी परिणाम:',
+      radiusLabel: 'खोज दायरा:',
+      matchingAreasLabel: 'अन्य मिलते-जुलते क्षेत्र:',
+      adjustPinHint: 'अपने घर की सटीक जगह पर पिन लगाने के लिए मानचित्र पर कहीं भी टैप करें या नीले पिन को खींचें।',
+      yourPinLabel: 'आपका घर / खोज स्थान',
+      gpsAccuracyLabel: 'लोकेशन सटीकता',
+      coarseLocationWarning:
+        'आपके ब्राउज़र ने अनुमानित स्थान दिया है (±{km} किमी अंतर)। पास के अस्पताल देखने के लिए ऊपर अपना पता/मोहल्ला लिखें या मानचित्र पर अपने घर पर टैप करें।',
+      showingNear: 'के सबसे नज़दीकी अस्पताल:',
       sourceLabel: 'स्रोत',
       foundLabel: 'मिले',
       noneFound:
-        'इस बिंदु के 8 किमी के भीतर निर्देशिका में कोई अस्पताल नहीं मिला। कृपया नज़दीकी शहर खोजें या 108 / 112 पर कॉल करें।',
+        'इस दायरे में निर्देशिका में कोई अस्पताल नहीं मिला। कृपया ऊपर दायरा बढ़ाएं, पिन बदलें या 108 / 112 पर कॉल करें।',
       phoneLabel: 'फ़ोन',
       notListed: 'निर्देशिका में दर्ज नहीं',
       erNotVerified: 'आपातकालीन कक्ष / बेड उपलब्धता सत्यापित नहीं',
       callBtn: 'कॉल करें',
       navigateMaps: 'Google Maps में रास्ता देखें',
+      hospitalTag: 'अस्पताल',
+      clinicTag: 'क्लिनिक / केंद्र',
+      closestBadge: 'सबसे नज़दीक',
+      meterUnit: 'मी',
+      kmUnit: 'किमी',
+      liveGpsActive: 'लाइव GPS सक्रिय',
+      fetchingLiveGps: 'आपका रीयल-टाइम GPS स्थान प्राप्त किया जा रहा है…',
     },
     responders: {
       title: 'सत्यापित आपातकालीन मददगार नेटवर्क',

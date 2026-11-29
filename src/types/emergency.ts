@@ -112,6 +112,7 @@ export interface HospitalResult {
   lat: number;
   lng: number;
   source: 'google_places' | 'openstreetmap';
+  facilityType?: 'hospital' | 'clinic';
   mapsUrl: string;
 }
 
