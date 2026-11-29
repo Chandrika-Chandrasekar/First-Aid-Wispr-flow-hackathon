@@ -1,0 +1,658 @@
+import { useCallback, useEffect, useState } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import type { User } from 'firebase/auth';
+import { AdminDashboardScreen } from './components/AdminDashboardScreen';
+import {
+  EmergencyContactsScreen,
+  SettingsScreen,
+} from './components/ContactsAndSettingsScreen';
+import { EmergencyCallModal } from './components/EmergencyCallModal';
+import { FirstAidScreen } from './components/FirstAidScreen';
+import { HomeScreen } from './components/HomeScreen';
+import { HospitalsScreen } from './components/HospitalsScreen';
+import { NavigationShell } from './components/NavigationShell';
+import type { AppScreen } from './components/NavigationShell';
+import { RespondersScreen } from './components/RespondersScreen';
+import { VoiceAssistantScreen } from './components/VoiceAssistantScreen';
+import { getProtocolById } from './data/protocols';
+import { UI_STRINGS } from './data/uiStrings';
+import { useOnlineStatus } from './hooks/useOnlineStatus';
+import {
+  loadEmergencyContacts,
+  saveEmergencyContacts,
+} from './services/contactsStorage';
+import {
+  BOOTSTRAPPED_ADMIN_EMAIL,
+  auth,
+  googleProvider,
+  testFirestoreConnection,
+} from './services/firebaseClient';
+import {
+  subscribeAllEmergencyRequestsAdmin,
+  subscribeAllRespondersAdmin,
+  subscribeMyEmergencyRequests,
+  subscribeMyResponderProfiles,
+  subscribeProtocolReviews,
+  subscribeTestEmergencyRequests,
+  subscribeVerifiedResponders,
+} from './services/responderService';
+import { classifyEmergency } from './services/triageService';
+import { speechRecognitionAdapter } from './services/voice/speechRecognitionAdapter';
+import { speechSynthesisAdapter } from './services/voice/speechSynthesisAdapter';
+import { parseVoiceCommand } from './services/voice/voiceCommandParser';
+import type {
+  EmergencyClassificationResult,
+  EmergencyRequestItem,
+  LanguageCode,
+  PersonalEmergencyContact,
+  ProtocolId,
+  ProtocolReviewRecord,
+  ResponderProfile,
+  TriageContext,
+} from './types/emergency';
+
+const INITIAL_TRIAGE_CONTEXT: TriageContext = {
+  sceneSafe: 'unknown',
+  isConscious: 'unknown',
+  isBreathingNormally: 'unknown',
+  hasSevereBleeding: 'unknown',
+  patientAgeGroup: 'unknown',
+  embeddedObject: 'unknown',
+  soakedThrough: 'unknown',
+};
+
+export default function App() {
+  const isOnline = useOnlineStatus();
+  const [activeScreen, setActiveScreen] = useState<AppScreen>('home');
+  const [language, setLanguage] = useState<LanguageCode>('en');
+  const [speechRate, setSpeechRate] = useState(0.92);
+  const [autoSpeak, setAutoSpeak] = useState(true);
+  const [largeTextMode, setLargeTextMode] = useState(false);
+
+  // Voice & Emergency State
+  const [protocolId, setProtocolId] = useState<ProtocolId>('severe_bleeding');
+  const [stepIndex, setStepIndex] = useState(0);
+  const [triageContext, setTriageContext] = useState<TriageContext>(INITIAL_TRIAGE_CONTEXT);
+  const [recognizedText, setRecognizedText] = useState('');
+  const [classification, setClassification] = useState<EmergencyClassificationResult | null>(null);
+  const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+  // Speech Recognition & TTS State
+  const [micStatus, setMicStatus] = useState<
+    'idle' | 'requesting_permission' | 'listening' | 'transcribing' | 'error'
+  >('idle');
+  const [micError, setMicError] = useState<string | null>(null);
+  const [interimTranscript, setInterimTranscript] = useState('');
+  const [ttsStatus, setTtsStatus] = useState<'idle' | 'loading' | 'speaking' | 'paused'>('idle');
+  const [ttsWarning, setTtsWarning] = useState<string | null>(null);
+
+  // Emergency Modal & Contacts
+  const [callModalOpen, setCallModalOpen] = useState(false);
+  const [contacts, setContacts] = useState<PersonalEmergencyContact[]>(() =>
+    loadEmergencyContacts(),
+  );
+
+  // Runtime Capabilities & Auth / Firestore State
+  const [googlePlacesConfigured, setGooglePlacesConfigured] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [verifiedResponders, setVerifiedResponders] = useState<ResponderProfile[]>([]);
+  const [myResponderProfiles, setMyResponderProfiles] = useState<ResponderProfile[]>([]);
+  const [testRequests, setTestRequests] = useState<EmergencyRequestItem[]>([]);
+  const [myRequests, setMyRequests] = useState<EmergencyRequestItem[]>([]);
+  const [allRespondersAdmin, setAllRespondersAdmin] = useState<ResponderProfile[]>([]);
+  const [allRequestsAdmin, setAllRequestsAdmin] = useState<EmergencyRequestItem[]>([]);
+  const [protocolReviews, setProtocolReviews] = useState<
+    Partial<Record<ProtocolId, ProtocolReviewRecord>>
+  >({});
+
+  const isAdminUser = Boolean(
+    user?.emailVerified && user?.email === BOOTSTRAPPED_ADMIN_EMAIL,
+  );
+
+  // Sync HTML lang attribute and title across the dashboard whenever language changes
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.title = `${UI_STRINGS[language].appName} — ${UI_STRINGS[language].tagline}`;
+  }, [language]);
+
+  // Check Firestore connectivity on boot and server health
+  useEffect(() => {
+    testFirestoreConnection();
+    if (isOnline) {
+      fetch('/api/health')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { googlePlacesConfigured?: boolean } | null) => {
+          if (data) setGooglePlacesConfigured(Boolean(data.googlePlacesConfigured));
+        })
+        .catch(() => {
+          // Ignore offline/network health check errors
+        });
+    }
+  }, [isOnline]);
+
+  // Firebase Auth listener
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (nextUser) => {
+      setUser(nextUser);
+      setAuthReady(true);
+    });
+    return () => unsub();
+  }, []);
+
+  // Firestore public-read protocolReviews listener
+  useEffect(() => {
+    if (!isOnline) return;
+    const unsub = subscribeProtocolReviews(setProtocolReviews, () => {
+      // Keep default review status if offline/unavailable
+    });
+    return () => unsub();
+  }, [isOnline]);
+
+  // Authenticated Firestore listeners
+  useEffect(() => {
+    if (!authReady || !user || !isOnline) {
+      setVerifiedResponders([]);
+      setMyResponderProfiles([]);
+      setTestRequests([]);
+      setMyRequests([]);
+      setAllRespondersAdmin([]);
+      setAllRequestsAdmin([]);
+      return;
+    }
+
+    const logSubError = (label: string) => (err: Error) => {
+      console.warn(`Firestore listener (${label}):`, err.message);
+    };
+
+    const unsubs = [
+      subscribeVerifiedResponders(setVerifiedResponders, logSubError('verifiedResponders')),
+      subscribeMyResponderProfiles(user.uid, setMyResponderProfiles, logSubError('myResponders')),
+      subscribeTestEmergencyRequests(setTestRequests, logSubError('testRequests')),
+      subscribeMyEmergencyRequests(user.uid, setMyRequests, logSubError('myRequests')),
+    ];
+
+    if (user.emailVerified && user.email === BOOTSTRAPPED_ADMIN_EMAIL) {
+      unsubs.push(subscribeAllRespondersAdmin(setAllRespondersAdmin, logSubError('adminResponders')));
+      unsubs.push(subscribeAllEmergencyRequestsAdmin(setAllRequestsAdmin, logSubError('adminRequests')));
+    }
+
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, [authReady, user, isOnline]);
+
+  const speakMessage = useCallback(
+    async (text: string, lang: LanguageCode, rateOverride?: number) => {
+      setTtsWarning(null);
+      const res = await speechSynthesisAdapter.speak(text, lang, {
+        rate: rateOverride ?? speechRate,
+        isOnline,
+        onLoading: (loading) => {
+          if (loading) setTtsStatus('loading');
+        },
+        onStart: () => setTtsStatus('speaking'),
+        onEnd: () => setTtsStatus('idle'),
+        onError: () => setTtsStatus('idle'),
+      });
+      if (!res.voiceAvailable && res.warningMessage) {
+        setTtsWarning(res.warningMessage);
+        setTtsStatus('idle');
+      } else if (!res.started) {
+        setTtsStatus('idle');
+      }
+    },
+    [speechRate, isOnline],
+  );
+
+  const speakCurrentStep = useCallback(
+    (pid: ProtocolId, idx: number, lang: LanguageCode, rateOverride?: number) => {
+      const p = getProtocolById(pid);
+      const step = p.steps[Math.min(idx, p.steps.length - 1)];
+      const message = `${step.title[lang]}. ${step.spokenInstruction[lang]}`;
+      void speakMessage(message, lang, rateOverride);
+    },
+    [speakMessage],
+  );
+
+  const handleSelectLanguage = (nextLang: LanguageCode) => {
+    speechSynthesisAdapter.stop();
+    setTtsStatus('idle');
+    setTtsWarning(null);
+    setLanguage(nextLang);
+    if (activeScreen === 'voice' && autoSpeak) {
+      speakCurrentStep(protocolId, stepIndex, nextLang);
+    }
+  };
+
+  const handleAnalyzeEmergency = async (
+    transcript: string,
+    hintedLanguage?: LanguageCode,
+  ) => {
+    const clean = transcript.trim();
+    if (!clean) return;
+
+    const cmd = parseVoiceCommand(clean);
+    if (cmd === 'switch_kn') {
+      handleSelectLanguage('kn');
+      return;
+    }
+    if (cmd === 'switch_hi') {
+      handleSelectLanguage('hi');
+      return;
+    }
+    if (cmd === 'switch_en') {
+      handleSelectLanguage('en');
+      return;
+    }
+
+    const effectiveInputLang = hintedLanguage || language;
+    if (hintedLanguage && hintedLanguage !== language) {
+      setLanguage(hintedLanguage);
+    }
+
+    setRecognizedText(clean);
+    setIsAnalyzing(true);
+    setFallbackNotice(null);
+
+    try {
+      const { result, fallbackNotice: notice } = await classifyEmergency(
+        clean,
+        effectiveInputLang,
+        isOnline,
+      );
+
+      // Update entire dashboard language when Kannada / Hindi / English is detected.
+      // If spoken audio transcription already detected Kannada or Hindi, preserve it
+      // even if classifier returns a generic fallback with 'en'.
+      const activeLang: LanguageCode =
+        (hintedLanguage === 'kn' || hintedLanguage === 'hi') && result.detectedLanguage === 'en'
+          ? hintedLanguage
+          : result.detectedLanguage || effectiveInputLang;
+
+      setLanguage(activeLang);
+      setClassification({
+        ...result,
+        detectedLanguage: activeLang,
+      });
+      setFallbackNotice(notice || null);
+      setProtocolId(result.protocolId);
+      setStepIndex(0);
+      setTriageContext({
+        ...INITIAL_TRIAGE_CONTEXT,
+        ...result.extractedContext,
+      });
+      setActiveScreen('voice');
+
+      if (autoSpeak) {
+        speakCurrentStep(result.protocolId, 0, activeLang);
+      }
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleSelectProtocolDirectly = (pid: ProtocolId) => {
+    setProtocolId(pid);
+    setStepIndex(0);
+    setTriageContext(INITIAL_TRIAGE_CONTEXT);
+    setClassification(null);
+    setFallbackNotice(null);
+    setRecognizedText('');
+    setActiveScreen('voice');
+    if (autoSpeak) {
+      speakCurrentStep(pid, 0, language);
+    }
+  };
+
+  const handleAnswerFollowUp = (
+    field: keyof TriageContext,
+    value: string,
+    branchTo?: ProtocolId,
+    langOverride?: LanguageCode,
+  ) => {
+    const targetLang = langOverride || language;
+    setTriageContext((prev) => ({ ...prev, [field]: value }));
+    if (branchTo && branchTo !== protocolId) {
+      setProtocolId(branchTo);
+      setStepIndex(0);
+      if (autoSpeak) {
+        speakCurrentStep(branchTo, 0, targetLang);
+      }
+    }
+  };
+
+  const handleVoiceReplyOrCommand = async (
+    transcript: string,
+    detectedLanguage?: LanguageCode,
+  ) => {
+    const cmd = parseVoiceCommand(transcript);
+    const protocol = getProtocolById(protocolId);
+
+    // Switch entire dashboard immediately if another language was detected in speech
+    let targetLang = language;
+    if (detectedLanguage && detectedLanguage !== language) {
+      targetLang = detectedLanguage;
+      setLanguage(detectedLanguage);
+    }
+
+    switch (cmd) {
+      case 'switch_en':
+        handleSelectLanguage('en');
+        return;
+      case 'switch_kn':
+        handleSelectLanguage('kn');
+        return;
+      case 'switch_hi':
+        handleSelectLanguage('hi');
+        return;
+      case 'stop_speaking':
+        speechSynthesisAdapter.stop();
+        setTtsStatus('idle');
+        return;
+      case 'repeat':
+        speakCurrentStep(protocolId, stepIndex, targetLang);
+        return;
+      case 'explain_again': {
+        const s = protocol.steps[Math.min(stepIndex, protocol.steps.length - 1)];
+        void speakMessage(
+          `${s.spokenInstruction[targetLang]} ${s.detailedExplanation[targetLang]}`,
+          targetLang,
+        );
+        return;
+      }
+      case 'speak_slower': {
+        const slower = Math.max(0.65, Number((speechRate - 0.15).toFixed(2)));
+        setSpeechRate(slower);
+        speakCurrentStep(protocolId, stepIndex, targetLang, slower);
+        return;
+      }
+      case 'next_step': {
+        const nextIdx = Math.min(stepIndex + 1, protocol.steps.length - 1);
+        setStepIndex(nextIdx);
+        speakCurrentStep(protocolId, nextIdx, targetLang);
+        return;
+      }
+      case 'previous_step': {
+        const prevIdx = Math.max(stepIndex - 1, 0);
+        setStepIndex(prevIdx);
+        speakCurrentStep(protocolId, prevIdx, targetLang);
+        return;
+      }
+      case 'call_ambulance':
+        setCallModalOpen(true);
+        return;
+      case 'find_hospital':
+        setActiveScreen('hospitals');
+        return;
+      case 'change_language': {
+        const order: LanguageCode[] = ['en', 'kn', 'hi'];
+        const next = order[(order.indexOf(targetLang) + 1) % order.length];
+        handleSelectLanguage(next);
+        return;
+      }
+      case 'need_help':
+        setCallModalOpen(true);
+        return;
+      case 'answer_yes':
+      case 'answer_no': {
+        const firstQ = protocol.followUpQuestions[0];
+        if (firstQ) {
+          const val = cmd === 'answer_yes' ? 'yes' : 'no';
+          const branch =
+            val === 'no' ? firstQ.ifNoBranchToProtocol : firstQ.ifYesBranchToProtocol;
+          handleAnswerFollowUp(firstQ.field, val, branch, targetLang);
+        }
+        return;
+      }
+      case 'answer_adult':
+      case 'answer_child':
+      case 'answer_infant': {
+        const ageVal =
+          cmd === 'answer_infant' ? 'infant' : cmd === 'answer_child' ? 'child' : 'adult';
+        handleAnswerFollowUp('patientAgeGroup', ageVal, undefined, targetLang);
+        return;
+      }
+      default:
+        await handleAnalyzeEmergency(transcript, targetLang);
+    }
+  };
+
+  const startVoiceCapture = (mode: 'home' | 'voice') => {
+    setMicError(null);
+    setInterimTranscript('');
+    speechSynthesisAdapter.stop();
+    setTtsStatus('idle');
+
+    void speechRecognitionAdapter.start(
+      language,
+      {
+        onInterimResult: (text) => setInterimTranscript(text),
+        onFinalResult: (finalText, detectedLang) => {
+          setInterimTranscript('');
+          if (mode === 'voice') {
+            void handleVoiceReplyOrCommand(finalText, detectedLang);
+          } else {
+            void handleAnalyzeEmergency(finalText, detectedLang);
+          }
+        },
+        onError: (code, message) => {
+          if (code !== 'aborted') {
+            setMicError(message);
+          }
+        },
+        onStatusChange: (st) => setMicStatus(st),
+      },
+      { autoDetectLanguage: true, isOnline },
+    );
+  };
+
+  const stopVoiceCapture = () => {
+    speechRecognitionAdapter.stop();
+    setMicStatus('idle');
+  };
+
+  const handleSignInGoogle = async () => {
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch {
+      // Popup closed or blocked
+    }
+  };
+
+  const handleAddContact = (contact: Omit<PersonalEmergencyContact, 'id'>) => {
+    const next = [
+      ...contacts,
+      { ...contact, id: `c_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` },
+    ];
+    setContacts(next);
+    saveEmergencyContacts(next);
+  };
+
+  const handleRemoveContact = (id: string) => {
+    const next = contacts.filter((c) => c.id !== id);
+    setContacts(next);
+    saveEmergencyContacts(next);
+  };
+
+  const activeProtocol = getProtocolById(protocolId);
+  const activeReviewStatus =
+    protocolReviews[activeProtocol.id]?.reviewStatus || activeProtocol.defaultReviewStatus;
+
+  return (
+    <NavigationShell
+      activeScreen={activeScreen}
+      language={language}
+      isOnline={isOnline}
+      isAdminUser={isAdminUser}
+      onNavigate={(screen) => {
+        setActiveScreen(screen);
+        setMicError(null);
+      }}
+      onOpenEmergencyCall={() => setCallModalOpen(true)}
+    >
+      {activeScreen === 'home' && (
+        <HomeScreen
+          language={language}
+          isOnline={isOnline}
+          micStatus={micStatus}
+          micError={micError}
+          interimTranscript={interimTranscript}
+          isAnalyzing={isAnalyzing}
+          speechRecognitionSupported={speechRecognitionAdapter.isSupported()}
+          onSelectLanguage={handleSelectLanguage}
+          onStartVoiceCapture={() => startVoiceCapture('home')}
+          onStopVoiceCapture={stopVoiceCapture}
+          onSubmitDescription={(txt) => void handleAnalyzeEmergency(txt)}
+          onSelectProtocolDirectly={handleSelectProtocolDirectly}
+          onOpenEmergencyCall={() => setCallModalOpen(true)}
+          onNavigate={setActiveScreen}
+        />
+      )}
+
+      {activeScreen === 'voice' && (
+        <VoiceAssistantScreen
+          language={language}
+          protocolId={protocolId}
+          stepIndex={stepIndex}
+          triageContext={triageContext}
+          recognizedText={recognizedText}
+          classification={classification}
+          fallbackNotice={fallbackNotice}
+          micStatus={micStatus}
+          micError={micError}
+          interimTranscript={interimTranscript}
+          ttsStatus={ttsStatus}
+          ttsWarning={ttsWarning}
+          speechRate={speechRate}
+          largeTextMode={largeTextMode}
+          reviewStatus={activeReviewStatus}
+          onSelectLanguage={handleSelectLanguage}
+          onStartVoiceCapture={() => startVoiceCapture('voice')}
+          onStopVoiceCapture={stopVoiceCapture}
+          onRepeatStep={() => speakCurrentStep(protocolId, stepIndex, language)}
+          onExplainAgain={() => {
+            const s = activeProtocol.steps[Math.min(stepIndex, activeProtocol.steps.length - 1)];
+            void speakMessage(
+              `${s.spokenInstruction[language]} ${s.detailedExplanation[language]}`,
+              language,
+            );
+          }}
+          onSpeakSlower={() => {
+            const slower = Math.max(0.65, Number((speechRate - 0.15).toFixed(2)));
+            setSpeechRate(slower);
+            speakCurrentStep(protocolId, stepIndex, language, slower);
+          }}
+          onPauseOrResume={() => {
+            if (ttsStatus === 'paused') {
+              speechSynthesisAdapter.resume();
+              setTtsStatus('speaking');
+            } else {
+              speechSynthesisAdapter.pause();
+              setTtsStatus('paused');
+            }
+          }}
+          onStopSpeaking={() => {
+            speechSynthesisAdapter.stop();
+            setTtsStatus('idle');
+          }}
+          onPrevStep={() => {
+            const prevIdx = Math.max(stepIndex - 1, 0);
+            setStepIndex(prevIdx);
+            if (autoSpeak) speakCurrentStep(protocolId, prevIdx, language);
+          }}
+          onNextStep={() => {
+            const nextIdx = Math.min(stepIndex + 1, activeProtocol.steps.length - 1);
+            setStepIndex(nextIdx);
+            if (autoSpeak) speakCurrentStep(protocolId, nextIdx, language);
+          }}
+          onAnswerFollowUp={(field, val, branch) => handleAnswerFollowUp(field, val, branch)}
+          onOpenEmergencyCall={() => setCallModalOpen(true)}
+          onGoToHospitals={() => setActiveScreen('hospitals')}
+          onGoToRespondersWithCategory={(pid) => {
+            setProtocolId(pid);
+            setActiveScreen('responders');
+          }}
+        />
+      )}
+
+      {activeScreen === 'first_aid' && (
+        <FirstAidScreen
+          language={language}
+          isOnline={isOnline}
+          protocolReviews={protocolReviews}
+          ttsWarning={ttsWarning}
+          onSpeakText={(txt) => void speakMessage(txt, language)}
+          onOpenVoiceGuide={handleSelectProtocolDirectly}
+        />
+      )}
+
+      {activeScreen === 'hospitals' && (
+        <HospitalsScreen
+          language={language}
+          isOnline={isOnline}
+          googlePlacesConfigured={googlePlacesConfigured}
+        />
+      )}
+
+      {activeScreen === 'responders' && (
+        <RespondersScreen
+          language={language}
+          user={user}
+          isOnline={isOnline}
+          initialEmergencyCategory={protocolId}
+          verifiedResponders={verifiedResponders}
+          myProfiles={myResponderProfiles}
+          testRequests={testRequests}
+          myRequests={myRequests}
+          onSignInGoogle={handleSignInGoogle}
+        />
+      )}
+
+      {activeScreen === 'contacts' && (
+        <EmergencyContactsScreen
+          language={language}
+          contacts={contacts}
+          onAddContact={handleAddContact}
+          onRemoveContact={handleRemoveContact}
+        />
+      )}
+
+      {activeScreen === 'settings' && (
+        <SettingsScreen
+          language={language}
+          isOnline={isOnline}
+          speechRate={speechRate}
+          autoSpeak={autoSpeak}
+          largeTextMode={largeTextMode}
+          user={user}
+          onSelectLanguage={handleSelectLanguage}
+          onChangeSpeechRate={setSpeechRate}
+          onToggleAutoSpeak={setAutoSpeak}
+          onToggleLargeText={setLargeTextMode}
+          onSignOut={() => signOut(auth)}
+        />
+      )}
+
+      {activeScreen === 'admin' && (
+        <AdminDashboardScreen
+          language={language}
+          user={user}
+          isAdminUser={isAdminUser}
+          allResponders={allRespondersAdmin}
+          allRequests={allRequestsAdmin}
+          protocolReviews={protocolReviews}
+          onSignInGoogle={handleSignInGoogle}
+        />
+      )}
+
+      <EmergencyCallModal
+        isOpen={callModalOpen}
+        language={language}
+        contacts={contacts}
+        onClose={() => setCallModalOpen(false)}
+      />
+    </NavigationShell>
+  );
+}

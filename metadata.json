@@ -1,0 +1,6 @@
+{
+  "name": "PranaVoice",
+  "description": "Voice-first multilingual emergency first-aid companion for India with medically structured protocols, 112/108 dialing, hospital discovery, offline support, and verified responder coordination.",
+  "requestFramePermissions": ["microphone", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

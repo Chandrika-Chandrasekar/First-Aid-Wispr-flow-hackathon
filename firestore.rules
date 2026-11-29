@@ -1,0 +1,282 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Deny all by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'muralirukmangadhan05@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidResponderCategory(cat) {
+      return cat in ['doctor', 'nurse', 'paramedic', 'certified_first_aider'];
+    }
+
+    function isValidAvailability(status) {
+      return status in ['available', 'busy', 'offline'];
+    }
+
+    function isValidVerification(status) {
+      return status in ['pending_verification', 'verified', 'rejected', 'suspended'];
+    }
+
+    function isValidResponderProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'category', 'qualification', 'issuingAuthority',
+          'languages', 'serviceRadiusKm', 'cityArea', 'availabilityStatus',
+          'verificationStatus', 'isTestAccount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'category', 'qualification', 'registrationNumber',
+          'issuingAuthority', 'languages', 'serviceRadiusKm', 'cityArea',
+          'availabilityStatus', 'verificationStatus', 'reviewNotes',
+          'isTestAccount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && isValidResponderCategory(data.category)
+        && data.qualification is string && data.qualification.size() >= 2 && data.qualification.size() <= 160
+        && (!('registrationNumber' in data) || (data.registrationNumber is string && data.registrationNumber.size() <= 80))
+        && data.issuingAuthority is string && data.issuingAuthority.size() >= 2 && data.issuingAuthority.size() <= 160
+        && data.languages is list && data.languages.size() >= 1 && data.languages.size() <= 10
+        && data.languages[0] is string && data.languages[0].size() <= 16
+        && data.serviceRadiusKm is number && data.serviceRadiusKm >= 1 && data.serviceRadiusKm <= 200
+        && data.cityArea is string && data.cityArea.size() >= 2 && data.cityArea.size() <= 120
+        && isValidAvailability(data.availabilityStatus)
+        && isValidVerification(data.verificationStatus)
+        && (!('reviewNotes' in data) || (data.reviewNotes is string && data.reviewNotes.size() <= 400))
+        && data.isTestAccount is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateCredentials(data) {
+      return data.keys().hasAll(['uid', 'verifiedPhone', 'documentSummary', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'verifiedPhone', 'documentSummary', 'documentReference', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.verifiedPhone is string && data.verifiedPhone.size() >= 7 && data.verifiedPhone.size() <= 24
+        && data.documentSummary is string && data.documentSummary.size() >= 3 && data.documentSummary.size() <= 500
+        && (!('documentReference' in data) || (data.documentReference is string && data.documentReference.size() <= 240))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRequestStatus(status) {
+      return status in ['open', 'accepted', 'en_route', 'arrived', 'completed', 'declined', 'cancelled'];
+    }
+
+    function isValidEmergencyRequest(data) {
+      return data.keys().hasAll([
+          'requesterUid', 'emergencyCategory', 'emergencyLabel', 'approximateArea',
+          'consentToShareLocation', 'status', 'isTestRequest', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'requesterUid', 'emergencyCategory', 'emergencyLabel', 'approximateArea',
+          'consentToShareLocation', 'status', 'isTestRequest',
+          'assignedResponderId', 'assignedResponderUid', 'assignedResponderName',
+          'assignedResponderCategory', 'assignedResponderVerification',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.requesterUid)
+        && data.emergencyCategory is string && data.emergencyCategory.size() >= 2 && data.emergencyCategory.size() <= 80
+        && data.emergencyLabel is string && data.emergencyLabel.size() >= 2 && data.emergencyLabel.size() <= 160
+        && data.approximateArea is string && data.approximateArea.size() >= 2 && data.approximateArea.size() <= 180
+        && data.consentToShareLocation is bool
+        && isValidRequestStatus(data.status)
+        && data.isTestRequest is bool
+        && (!('assignedResponderId' in data) || (data.assignedResponderId is string && isValidId(data.assignedResponderId)))
+        && (!('assignedResponderUid' in data) || (data.assignedResponderUid is string && isValidId(data.assignedResponderUid)))
+        && (!('assignedResponderName' in data) || (data.assignedResponderName is string && data.assignedResponderName.size() <= 120))
+        && (!('assignedResponderCategory' in data) || (data.assignedResponderCategory is string && data.assignedResponderCategory.size() <= 60))
+        && (!('assignedResponderVerification' in data) || (data.assignedResponderVerification is string && data.assignedResponderVerification.size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isVerifiedResponderOwner(responderId) {
+      return isValidId(responderId)
+        && exists(/databases/$(database)/documents/responders/$(responderId))
+        && get(/databases/$(database)/documents/responders/$(responderId)).data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/responders/$(responderId)).data.verificationStatus == 'verified';
+    }
+
+    function isValidProtocolReview(data) {
+      return data.keys().hasAll(['protocolId', 'reviewStatus', 'updatedAt'])
+        && data.keys().hasOnly(['protocolId', 'reviewStatus', 'reviewerName', 'reviewNotes', 'updatedAt'])
+        && isValidId(data.protocolId)
+        && data.reviewStatus in ['requires_clinical_review', 'medically_reviewed']
+        && (!('reviewerName' in data) || (data.reviewerName is string && data.reviewerName.size() <= 120))
+        && (!('reviewNotes' in data) || (data.reviewNotes is string && data.reviewNotes.size() <= 400))
+        && data.updatedAt is timestamp;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isAdmin() || (isSignedIn() && request.auth.uid == adminUid));
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(adminUid) && isAdmin()
+        && incoming().keys().hasAll(['uid', 'email', 'createdAt'])
+        && incoming().keys().hasOnly(['uid', 'email', 'createdAt'])
+        && incoming().uid == adminUid
+        && incoming().email is string && incoming().email.size() <= 200
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /responders/{responderId} {
+      allow get: if isValidId(responderId) && (
+        existing().verificationStatus == 'verified'
+        || (isSignedIn() && existing().uid == request.auth.uid)
+        || isAdmin()
+      );
+      allow list: if isBootstrappedAdmin()
+        || resource.data.verificationStatus == 'verified'
+        || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if isValidId(responderId)
+        && isVerifiedUser()
+        && isValidResponderProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().uid == request.auth.uid && incoming().verificationStatus == 'pending_verification' && incoming().isTestAccount == false)
+          || isAdmin()
+        );
+
+      allow update: if isValidId(responderId)
+        && isVerifiedUser()
+        && isValidResponderProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().uid == request.auth.uid
+            && existing().verificationStatus in ['pending_verification', 'verified']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['availabilityStatus', 'serviceRadiusKm', 'cityArea', 'languages', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(responderId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(responderId) && isValidId(docId) && docId == 'credentials'
+          && isVerifiedUser()
+          && (
+            get(/databases/$(database)/documents/responders/$(responderId)).data.uid == request.auth.uid
+            || isAdmin()
+          );
+        allow list: if false;
+        allow create, update: if isValidId(responderId) && isValidId(docId) && docId == 'credentials'
+          && isVerifiedUser()
+          && isValidPrivateCredentials(incoming())
+          && incoming().updatedAt == request.time
+          && (
+            (incoming().uid == request.auth.uid
+              && get(/databases/$(database)/documents/responders/$(responderId)).data.uid == request.auth.uid)
+            || isAdmin()
+          );
+        allow delete: if isValidId(responderId) && isAdmin();
+      }
+    }
+
+    match /emergencyRequests/{requestId} {
+      allow get: if isValidId(requestId) && isSignedIn() && (
+        existing().requesterUid == request.auth.uid
+        || existing().assignedResponderUid == request.auth.uid
+        || existing().isTestRequest == true
+        || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        isBootstrappedAdmin()
+        || resource.data.requesterUid == request.auth.uid
+        || resource.data.assignedResponderUid == request.auth.uid
+        || resource.data.isTestRequest == true
+      );
+
+      allow create: if isValidId(requestId)
+        && isVerifiedUser()
+        && isValidEmergencyRequest(incoming())
+        && incoming().requesterUid == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(requestId)
+        && isVerifiedUser()
+        && isValidEmergencyRequest(incoming())
+        && incoming().requesterUid == existing().requesterUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().status != 'completed' && existing().status != 'cancelled' && (
+              (
+                existing().requesterUid == request.auth.uid
+                && incoming().status == 'cancelled'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              )
+              || (
+                existing().status == 'open'
+                && incoming().status in ['accepted', 'declined']
+                && incoming().assignedResponderUid == request.auth.uid
+                && incoming().assignedResponderVerification == 'verified'
+                && isVerifiedResponderOwner(incoming().assignedResponderId)
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status', 'assignedResponderId', 'assignedResponderUid',
+                  'assignedResponderName', 'assignedResponderCategory',
+                  'assignedResponderVerification', 'updatedAt'
+                ])
+              )
+              || (
+                existing().assignedResponderUid == request.auth.uid
+                && incoming().status in ['en_route', 'arrived', 'completed', 'declined']
+                && isVerifiedResponderOwner(existing().assignedResponderId)
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              )
+            )
+          )
+        );
+
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    match /protocolReviews/{protocolId} {
+      allow get, list: if true;
+      allow create, update: if isValidId(protocolId)
+        && isAdmin()
+        && isValidProtocolReview(incoming())
+        && incoming().protocolId == protocolId
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(protocolId) && isAdmin();
+    }
+  }
+}

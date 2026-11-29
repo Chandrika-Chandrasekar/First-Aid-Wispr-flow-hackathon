@@ -1,11 +1,117 @@
-<div align="center">
+# PranaVoice — Multilingual Voice-First Emergency First-Aid Companion (India)
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+PranaVoice is a responsive, voice-first emergency first-aid assistance prototype designed for India. It guides callers step-by-step in **English**, **Kannada (ಕನ್ನಡ)**, and **Hindi (हिन्दी)** using medically structured first-aid protocols while connecting them to **112 / 108** emergency services, real nearby hospital directories, offline protocols, and a verified responder network.
 
-  <h1>Built with AI Studio</h2>
+---
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Key Features Implemented
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+1. **Voice-First Multilingual Interface (English, Kannada, Hindi)**
+   - Large `"Tell me what happened."` microphone trigger with explicit microphone permission checks (`navigator.mediaDevices.getUserMedia` + Web Speech API).
+   - Automatic script detection (`kn`, `hi`, `en`) plus explicit language switcher.
+   - Strict non-substitution guarantee: if Kannada or Hindi TTS voice output is unavailable on the device, PranaVoice displays a clear warning and preserves the Kannada/Hindi written guidance without silently switching to English.
+   - Large text input and visual quick-tap emergency cards for users who cannot speak.
 
-</div>
+2. **Server-Side Gemini AI Classification + Deterministic Safety Rule**
+   - `POST /api/ai/classify` uses `@google/genai` (`gemini-4-hydrogen`) on the Express server with strict JSON schema validation.
+   - **Critical Medical Safety Rule:** Gemini only classifies the user's description into one of the approved protocol IDs and extracts triage signals (`isConscious`, `isBreathingNormally`, `hasSevereBleeding`, `patientAgeGroup`). Gemini never generates medical treatment instructions.
+   - Automatic offline rule-based classifier (`src/services/offlineClassifier.ts`) when offline or if Gemini credentials are unavailable.
+
+3. **Detailed First-Aid Protocol Database (14 Categories + General Escalation)**
+   - Covers: Severe Bleeding, Burns & Scalds, Adult Choking, Child & Infant Choking, Suspected Cardiac Arrest & CPR (Adult/Child/Infant), Unconscious but Breathing, Seizures, Fractures, Suspected Spinal Injuries, Snakebite, Poisoning, Severe Allergic Reactions, Breathing Difficulties, and Road Accidents.
+   - Includes immediate danger warnings, step-by-step spoken instructions, exact actions, positioning & precautions, what NOT to do, branching follow-up questions, age differences, and honest clinical review status (`requires_clinical_review` by default until signed off by a medical reviewer).
+
+4. **Interactive Voice Commands & Fallback Controls**
+   - Supports spoken commands and tactile buttons: `Repeat`, `Explain Again`, `Speak More Slowly`, `Next Step`, `Previous Step`, `Pause/Resume`, `Stop Speaking`, `Call Ambulance`, `Find Hospital`, `Change Language`, and `Yes/No/Adult/Child/Infant` answers.
+
+5. **Offline Emergency Mode & PWA (`vite-plugin-pwa`)**
+   - All 15 localized protocols, offline rule-based classification, and personal emergency contacts (`localStorage`) work without internet connectivity.
+   - Clear UI boundary between offline-ready features and internet-required services.
+
+6. **India Emergency Services (`112`, `108`, `1033`)**
+   - Explicit confirmation modal before opening the device phone dialer (`tel:112`, `tel:108`). Never silently places calls or fabricates dispatch/arrival times.
+
+7. **Nearby Hospital Discovery (`/api/hospitals/nearby`)**
+   - Explains why location is needed before requesting browser GPS (`navigator.geolocation`).
+   - Supports manual Indian city/area search (`/api/location/geocode`) and quick Indian city presets if GPS is denied.
+   - Uses Google Places API (New) when `GOOGLE_MAPS_API_KEY` is configured on the server, or OpenStreetMap Overpass API as a real open directory fallback. Never invents hospitals, ER status, or bed availability.
+
+8. **Verified Emergency Responder Network & Admin Dashboard (Firebase Auth + Firestore)**
+   - Role-restricted responder registration for Registered Doctors, Registered Nurses, Qualified Paramedics, and Certified First-Aid Responders.
+   - PII isolation: phone numbers and qualification summaries are stored in `/responders/{responderId}/private/credentials`, readable only by the owning responder and verified administrators.
+   - Protected Admin Dashboard for approving, rejecting, or suspending responders, seeding clearly labelled `[TEST]` demo requests, and tracking protocol clinical review statuses.
+
+---
+
+## Architecture Overview
+
+- `server.ts` — Express server (port `3000`) providing `/api/health`, `/api/ai/classify`, `/api/hospitals/nearby`, `/api/location/geocode`, and Vite middleware / static serving.
+- `src/data/protocols*.ts` — Structured trilingual (`en`, `kn`, `hi`) first-aid protocols and extensible language registry (`src/data/languages.ts`).
+- `src/services/voice/` — Modular `SpeechRecognitionAdapter`, `SpeechSynthesisAdapter`, and `voiceCommandParser`.
+- `src/services/triageService.ts` & `src/services/offlineClassifier.ts` — Hybrid Gemini NLU + offline keyword triage engine.
+- `src/services/firebaseClient.ts` & `src/services/responderService.ts` — Firebase Auth + Firestore integration backed by `firestore.rules` and `firebase-blueprint.json`.
+
+---
+
+## API Documentation
+
+- `GET /api/health` — Returns `{ ok, geminiConfigured, googlePlacesConfigured, hospitalDirectoryFallback }`.
+- `POST /api/ai/classify` — Body `{ transcript: string, language: 'en' | 'kn' | 'hi' }`. Returns validated `{ protocolId, confidence, detectedLanguage, source, needsClarification, clarifyingQuestion, extractedContext }`.
+- `GET /api/hospitals/nearby?lat=<lat>&lng=<lng>&radius=<meters>` — Returns `{ provider: 'google_places' | 'openstreetmap', hospitals: HospitalResult[] }`.
+- `GET /api/location/geocode?q=<query>` — Searches Indian addresses/cities via OpenStreetMap Nominatim.
+
+---
+
+## Environment Variables
+
+See `.env.example`:
+- `GEMINI_API_KEY` — Required for online Gemini AI classification.
+- `APP_URL` — Application URL.
+- `GOOGLE_MAPS_API_KEY` — Optional server-side Google Places API (New) key; falls back to OpenStreetMap Overpass API when omitted.
+
+---
+
+## Installation & Running Locally
+
+```bash
+npm install
+npm run dev
+```
+
+For production build:
+```bash
+npm run build
+npm start
+```
+
+---
+
+## Medical Protocol Source References
+
+- WHO Basic Emergency Care: Approach to the acutely ill and injured
+- IFRC / Indian Red Cross First Aid Guidelines
+- NHS First Aid Guidance
+- Ministry of Health & Family Welfare (MoHFW) India Standard Treatment Guidelines (Snakebite) & Good Samaritan Guidelines
+
+> **Clinical Review Notice:** All prototype protocols default to `requires_clinical_review` until reviewed and signed off by qualified local medical professionals in the Admin Dashboard.
+
+---
+
+## Testing Guide (End-to-End Demo Scenarios)
+
+1. **Demo 1 (Severe Bleeding):** Tap Speak or type `"Someone has met with an accident. They are bleeding heavily."` -> Verify Severe Bleeding steps, direct pressure guidance, embedded-object/soaked-through check, and 112/108 dialer confirmation.
+2. **Demo 2 (Burns):** Report `"Hot oil fell on my hand"` -> Verify 20-minute cool running water guidance and "What NOT to do" (no ice, butter, toothpaste, oil).
+3. **Demo 3 (Unconscious):** Report `"My father collapsed and is unconscious"` -> Answer "Is he breathing normally?" (`No` branches to CPR; `Yes` stays on Recovery Position).
+4. **Demo 4 (Kannada Voice):** Select ಕನ್ನಡ (`kn`) -> Speak or enter Kannada emergency text -> Verify Kannada guidance and explicit non-English fallback notice if device lacks Kannada TTS voice.
+5. **Demo 5 (Hospital Discovery):** Open Nearby Hospitals -> Grant location or pick/search a city (e.g., Bengaluru) -> Inspect real returned hospitals and Google Maps navigation links.
+6. **Demo 6 (Verified Responder):** Sign in with Google -> Submit a responder application -> Sign in as Admin -> Approve responder & seed `[TEST]` request -> Accept `[TEST]` request in Responder Portal.
+7. **Demo 7 (Offline First Aid):** Enable browser DevTools Offline mode -> Open First Aid Guides & Emergency Contacts -> Verify all 14 protocols, offline keyword matching, and saved contacts continue working.
+
+---
+
+## Known Limitations
+
+- **Browser Speech APIs:** Web Speech API (`SpeechRecognition`) availability varies across browsers (best on Chromium/Android/macOS) and typically requires internet connectivity on browser implementations; text input and quick visual emergency buttons provide reliable fallbacks.
+- **Device TTS Voices:** Kannada (`kn-IN`) and Hindi (`hi-IN`) voices depend on OS/browser TTS packs; when absent, PranaVoice warns the user and keeps written instructions in the selected language.
+- **Emergency Dispatch & Responder Push:** Dialing `112`/`108` opens the device dialer (user must confirm the call); responder alerts are Firestore-backed `[TEST]` workflows rather than live SMS/push dispatch.
+- **Hospital Emergency Room Verification:** Directory results do not verify live ER beds, ICU capacity, or 24x7 trauma specialist availability.

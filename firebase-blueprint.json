@@ -1,0 +1,147 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator identity record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "ResponderProfile": {
+      "title": "ResponderProfile",
+      "description": "Public-safe verified emergency responder profile without private PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": {
+          "type": "string",
+          "enum": ["doctor", "nurse", "paramedic", "certified_first_aider"]
+        },
+        "qualification": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "registrationNumber": { "type": "string", "maxLength": 80 },
+        "issuingAuthority": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "languages": { "type": "array", "description": "Spoken language codes" },
+        "serviceRadiusKm": { "type": "number" },
+        "cityArea": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "availabilityStatus": {
+          "type": "string",
+          "enum": ["available", "busy", "offline"]
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["pending_verification", "verified", "rejected", "suspended"]
+        },
+        "reviewNotes": { "type": "string", "maxLength": 400 },
+        "isTestAccount": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "category",
+        "qualification",
+        "issuingAuthority",
+        "languages",
+        "serviceRadiusKm",
+        "cityArea",
+        "availabilityStatus",
+        "verificationStatus",
+        "isTestAccount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ResponderPrivateCredentials": {
+      "title": "ResponderPrivateCredentials",
+      "description": "Isolated PII and certification proof metadata readable only by the responder owner and administrators.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "verifiedPhone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "documentSummary": { "type": "string", "minLength": 3, "maxLength": 500 },
+        "documentReference": { "type": "string", "maxLength": 240 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "verifiedPhone", "documentSummary", "updatedAt"]
+    },
+    "EmergencyRequest": {
+      "title": "EmergencyRequest",
+      "description": "Minimal non-diagnostic emergency responder coordination alert.",
+      "type": "object",
+      "properties": {
+        "requesterUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "emergencyCategory": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "emergencyLabel": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "approximateArea": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "consentToShareLocation": { "type": "boolean" },
+        "status": {
+          "type": "string",
+          "enum": ["open", "accepted", "en_route", "arrived", "completed", "declined", "cancelled"]
+        },
+        "isTestRequest": { "type": "boolean" },
+        "assignedResponderId": { "type": "string", "maxLength": 128 },
+        "assignedResponderUid": { "type": "string", "maxLength": 128 },
+        "assignedResponderName": { "type": "string", "maxLength": 120 },
+        "assignedResponderCategory": { "type": "string", "maxLength": 60 },
+        "assignedResponderVerification": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "requesterUid",
+        "emergencyCategory",
+        "emergencyLabel",
+        "approximateArea",
+        "consentToShareLocation",
+        "status",
+        "isTestRequest",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProtocolReview": {
+      "title": "ProtocolReview",
+      "description": "Clinical review tracking state for first-aid protocols.",
+      "type": "object",
+      "properties": {
+        "protocolId": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reviewStatus": {
+          "type": "string",
+          "enum": ["requires_clinical_review", "medically_reviewed"]
+        },
+        "reviewerName": { "type": "string", "maxLength": 120 },
+        "reviewNotes": { "type": "string", "maxLength": 400 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["protocolId", "reviewStatus", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized administrator registry."
+    },
+    "/responders/{responderId}": {
+      "schema": { "$ref": "#/entities/ResponderProfile" },
+      "description": "Emergency responder applications and verified public-safe directory profiles."
+    },
+    "/responders/{responderId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/ResponderPrivateCredentials" },
+      "description": "Private phone and credential verification records isolated from public reads."
+    },
+    "/emergencyRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/EmergencyRequest" },
+      "description": "Consented emergency assistance alerts (including clearly labelled test alerts)."
+    },
+    "/protocolReviews/{protocolId}": {
+      "schema": { "$ref": "#/entities/ProtocolReview" },
+      "description": "Admin-managed clinical review status for first-aid protocols."
+    }
+  }
+}
