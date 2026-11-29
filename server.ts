@@ -168,11 +168,20 @@ const HOSPITAL_RESULTS_CACHE = new Map<
   { expiresAt: number; payload: { provider: 'google_places' | 'openstreetmap'; hospitals: HospitalResponseItem[] } }
 >();
 
+function isConfiguredGeminiKey(apiKey: string | undefined): apiKey is string {
+  const trimmed = apiKey?.trim();
+  return Boolean(
+    trimmed &&
+      trimmed !== 'MY_GEMINI_API_KEY' &&
+      trimmed !== 'your_gemini_api_key_here',
+  );
+}
+
 function getGeminiClient(apiVersion?: string): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') return null;
+  if (!isConfiguredGeminiKey(apiKey)) return null;
   return new GoogleGenAI({
-    apiKey,
+    apiKey: apiKey.trim(),
     ...(apiVersion ? { apiVersion } : {}),
     httpOptions: {
       headers: {
@@ -271,9 +280,8 @@ async function startServer() {
   app.use(express.json({ limit: '8mb' }));
 
   app.get('/api/health', (_req: Request, res: Response) => {
-    const geminiKey = process.env.GEMINI_API_KEY;
-    const mapsKey = process.env.GOOGLE_MAPS_API_KEY;
-    const geminiConfigured = Boolean(geminiKey && geminiKey !== 'MY_GEMINI_API_KEY');
+    const geminiConfigured = isConfiguredGeminiKey(process.env.GEMINI_API_KEY);
+    const mapsKey = process.env.GOOGLE_MAPS_API_KEY?.trim();
     res.json({
       ok: true,
       geminiConfigured,
@@ -296,7 +304,7 @@ async function startServer() {
     const ai = getGeminiClient();
     if (!ai) {
       res.status(503).json({
-        error: 'Gemini API key is not configured on the server.',
+        error: 'Gemini API key not set on the server.',
         code: 'GEMINI_NOT_CONFIGURED',
       });
       return;
@@ -496,7 +504,7 @@ ${catalogText}`;
     const ai = getGeminiClient('v1beta');
     if (!ai) {
       res.status(503).json({
-        error: 'Gemini API key is not configured on the server.',
+        error: 'Gemini API key not set on the server.',
         code: 'GEMINI_NOT_CONFIGURED',
       });
       return;
@@ -603,7 +611,7 @@ ${catalogText}`;
     const ai = getGeminiClient('v1beta');
     if (!ai) {
       res.status(503).json({
-        error: 'Gemini API key is not configured on the server.',
+        error: 'Gemini API key not set on the server.',
         code: 'GEMINI_NOT_CONFIGURED',
       });
       return;

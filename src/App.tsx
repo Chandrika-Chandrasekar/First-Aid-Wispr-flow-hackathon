@@ -98,6 +98,7 @@ export default function App() {
   );
 
   // Runtime Capabilities & Auth / Firestore State
+  const [geminiConfigured, setGeminiConfigured] = useState<boolean | null>(null);
   const [googlePlacesConfigured, setGooglePlacesConfigured] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -127,8 +128,11 @@ export default function App() {
     if (isOnline) {
       fetch('/api/health')
         .then((res) => (res.ok ? res.json() : null))
-        .then((data: { googlePlacesConfigured?: boolean } | null) => {
-          if (data) setGooglePlacesConfigured(Boolean(data.googlePlacesConfigured));
+        .then((data: { geminiConfigured?: boolean; googlePlacesConfigured?: boolean } | null) => {
+          if (data) {
+            setGeminiConfigured(Boolean(data.geminiConfigured));
+            setGooglePlacesConfigured(Boolean(data.googlePlacesConfigured));
+          }
         })
         .catch(() => {
           // Ignore offline/network health check errors
@@ -193,6 +197,7 @@ export default function App() {
       const res = await speechSynthesisAdapter.speak(text, lang, {
         rate: rateOverride ?? speechRate,
         isOnline,
+        geminiConfigured: geminiConfigured ?? undefined,
         onLoading: (loading) => {
           if (loading) setTtsStatus('loading');
         },
@@ -207,7 +212,7 @@ export default function App() {
         setTtsStatus('idle');
       }
     },
-    [speechRate, isOnline],
+    [speechRate, isOnline, geminiConfigured],
   );
 
   const speakMessageAsync = useCallback(
@@ -225,6 +230,7 @@ export default function App() {
           .speak(text, lang, {
             rate: rateOverride ?? speechRate,
             isOnline,
+            geminiConfigured: geminiConfigured ?? undefined,
             onLoading: (loading) => {
               if (loading) setTtsStatus('loading');
             },
@@ -254,7 +260,7 @@ export default function App() {
           });
       });
     },
-    [speechRate, isOnline],
+    [speechRate, isOnline, geminiConfigured],
   );
 
   const speakCurrentStep = useCallback(
@@ -549,7 +555,7 @@ export default function App() {
         },
         onStatusChange: (st) => setMicStatus(st),
       },
-      { autoDetectLanguage: true, isOnline },
+      { autoDetectLanguage: true, isOnline, geminiConfigured: geminiConfigured ?? undefined },
     );
   };
 
@@ -601,6 +607,7 @@ export default function App() {
         <HomeScreen
           language={language}
           isOnline={isOnline}
+          geminiConfigured={geminiConfigured}
           micStatus={micStatus}
           micError={micError}
           interimTranscript={interimTranscript}
@@ -742,6 +749,8 @@ export default function App() {
         <SettingsScreen
           language={language}
           isOnline={isOnline}
+          geminiConfigured={geminiConfigured}
+          googlePlacesConfigured={googlePlacesConfigured}
           speechRate={speechRate}
           autoSpeak={autoSpeak}
           largeTextMode={largeTextMode}

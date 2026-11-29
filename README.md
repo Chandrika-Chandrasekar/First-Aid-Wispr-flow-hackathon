@@ -17,15 +17,15 @@ PranaVoice is a responsive, voice-first emergency first-aid assistance prototype
    - **Critical Medical Safety Rule:** Gemini only classifies the user's description into one of the approved protocol IDs and extracts triage signals (`isConscious`, `isBreathingNormally`, `hasSevereBleeding`, `patientAgeGroup`). Gemini never generates medical treatment instructions.
    - Automatic offline rule-based classifier (`src/services/offlineClassifier.ts`) when offline or if Gemini credentials are unavailable.
 
-3. **Detailed First-Aid Protocol Database (14 Categories + General Escalation)**
-   - Covers: Severe Bleeding, Burns & Scalds, Adult Choking, Child & Infant Choking, Suspected Cardiac Arrest & CPR (Adult/Child/Infant), Unconscious but Breathing, Seizures, Fractures, Suspected Spinal Injuries, Snakebite, Poisoning, Severe Allergic Reactions, Breathing Difficulties, and Road Accidents.
+3. **Detailed First-Aid Protocol Database (16 Categories + General Escalation)**
+   - Covers: Severe Bleeding, Burns & Scalds, Adult Choking, Child & Infant Choking, Suspected Cardiac Arrest & CPR (Adult/Child/Infant), Unconscious but Breathing, Seizures, Fractures, Suspected Spinal Injuries, Snakebite, Poisoning, Severe Allergic Reactions, Breathing Difficulties, Road Accidents, Heart Attack, and Stroke.
    - Includes immediate danger warnings, step-by-step spoken instructions, exact actions, positioning & precautions, what NOT to do, branching follow-up questions, age differences, and honest clinical review status (`requires_clinical_review` by default until signed off by a medical reviewer).
 
 4. **Interactive Voice Commands & Fallback Controls**
    - Supports spoken commands and tactile buttons: `Repeat`, `Explain Again`, `Speak More Slowly`, `Next Step`, `Previous Step`, `Pause/Resume`, `Stop Speaking`, `Call Ambulance`, `Find Hospital`, `Change Language`, and `Yes/No/Adult/Child/Infant` answers.
 
 5. **Offline Emergency Mode & PWA (`vite-plugin-pwa`)**
-   - All 15 localized protocols, offline rule-based classification, and personal emergency contacts (`localStorage`) work without internet connectivity.
+   - All 16 localized protocols (plus clarification protocol), offline rule-based classification, and personal emergency contacts (`localStorage`) work without internet connectivity or API keys.
    - Clear UI boundary between offline-ready features and internet-required services.
 
 6. **India Emergency Services (`112`, `108`, `1033`)**
@@ -64,24 +64,38 @@ PranaVoice is a responsive, voice-first emergency first-aid assistance prototype
 
 ## Environment Variables
 
-See `.env.example`:
-- `GEMINI_API_KEY` — Required for online Gemini AI classification.
-- `APP_URL` — Application URL.
-- `GOOGLE_MAPS_API_KEY` — Optional server-side Google Places API (New) key; falls back to OpenStreetMap Overpass API when omitted.
+All environment variables are optional. The app starts cleanly **without a `.env` file** and **without any secret keys** (showing a clear "key not set" notice while keeping local first-aid triage, device voice, and OpenStreetMap hospitals active).
+
+See `.env.example` for optional placeholders:
+- `GEMINI_API_KEY` — Optional; enables online Gemini AI triage, multilingual cloud transcription, and Gemini TTS.
+- `GOOGLE_MAPS_API_KEY` — Optional server-side Google Places API (New) key; falls back to OpenStreetMap Overpass/Nominatim/Photon when omitted.
+- `APP_URL` — Optional application URL (defaults to `http://localhost:3000`).
+- `PORT` — Optional HTTP server port (defaults to `3000`).
 
 ---
 
-## Installation & Running Locally
+## Installation & Running
+
+### Option 1: Docker Compose (Recommended — One Command)
+Starts the production build on port `3000` with no `.env` file or secret keys required:
+
+```bash
+docker compose up --build
+```
+
+Then open [http://localhost:3000](http://localhost:3000).
+
+### Option 2: Running Locally with Node.js
 
 ```bash
 npm install
 npm run dev
 ```
 
-For production build:
+For a local production build:
 ```bash
 npm run build
-npm start
+NODE_ENV=production npx tsx server.ts
 ```
 
 ---
@@ -105,7 +119,7 @@ npm start
 4. **Demo 4 (Kannada Voice):** Select ಕನ್ನಡ (`kn`) -> Speak or enter Kannada emergency text -> Verify Kannada guidance and explicit non-English fallback notice if device lacks Kannada TTS voice.
 5. **Demo 5 (Hospital Discovery):** Open Nearby Hospitals -> Grant location or pick/search a city (e.g., Bengaluru) -> Inspect real returned hospitals and Google Maps navigation links.
 6. **Demo 6 (Verified Responder):** Sign in with Google -> Submit a responder application -> Sign in as Admin -> Approve responder & seed `[TEST]` request -> Accept `[TEST]` request in Responder Portal.
-7. **Demo 7 (Offline First Aid):** Enable browser DevTools Offline mode -> Open First Aid Guides & Emergency Contacts -> Verify all 14 protocols, offline keyword matching, and saved contacts continue working.
+7. **Demo 7 (Offline First Aid):** Enable browser DevTools Offline mode -> Open First Aid Guides & Emergency Contacts -> Verify all 16 protocols, offline keyword matching, and saved contacts continue working.
 
 ---
 

@@ -24,6 +24,7 @@ import type { AppScreen } from './NavigationShell';
 interface HomeScreenProps {
   language: LanguageCode;
   isOnline: boolean;
+  geminiConfigured?: boolean | null;
   micStatus: 'idle' | 'requesting_permission' | 'listening' | 'transcribing' | 'error';
   micError: string | null;
   interimTranscript: string;
@@ -54,6 +55,7 @@ const QUICK_SCENARIO_IDS: ProtocolId[] = [
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   language,
   isOnline,
+  geminiConfigured,
   micStatus,
   micError,
   interimTranscript,
@@ -191,6 +193,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <div className="bg-red-50 border border-red-200 rounded-xl p-3.5 text-sm text-red-900 flex items-start gap-2.5">
                 <AlertTriangle className="w-5 h-5 shrink-0 text-red-700 mt-0.5" />
                 <span>{micError}</span>
+              </div>
+            )}
+
+            {isOnline && geminiConfigured === false && (
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 text-amber-700 mt-0.5" />
+                <span>
+                  {language === 'kn'
+                    ? 'Gemini API ಕೀ ಸೆಟ್ ಆಗಿಲ್ಲ — ಸ್ಥಳೀಯ ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ನಿಯಮಗಳು, ಆಫ್‌ಲೈನ್ ಮಾರ್ಗದರ್ಶಿಗಳು, ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆಗಳು ಮತ್ತು ಸಾಧನದ ಧ್ವನಿ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತಿವೆ.'
+                    : language === 'hi'
+                      ? 'Gemini API कुंजी सेट नहीं है — स्थानीय प्राथमिक चिकित्सा नियम, ऑफ़लाइन गाइड, नज़दीकी अस्पताल और डिवाइस वॉइस सक्रिय हैं।'
+                      : 'Gemini API key not set — local first-aid rules, offline guides, OpenStreetMap hospitals, and device voice remain active.'}
+                </span>
               </div>
             )}
           </div>

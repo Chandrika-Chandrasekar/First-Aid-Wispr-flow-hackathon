@@ -183,6 +183,8 @@ export const EmergencyContactsScreen: React.FC<ContactsScreenProps> = ({
 interface SettingsScreenProps {
   language: LanguageCode;
   isOnline: boolean;
+  geminiConfigured?: boolean | null;
+  googlePlacesConfigured?: boolean;
   speechRate: number;
   autoSpeak: boolean;
   largeTextMode: boolean;
@@ -197,6 +199,8 @@ interface SettingsScreenProps {
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   language,
   isOnline,
+  geminiConfigured,
+  googlePlacesConfigured,
   speechRate,
   autoSpeak,
   largeTextMode,
@@ -334,6 +338,23 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 );
               })}
             </ul>
+          </div>
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1 sm:col-span-2">
+            <p className="font-bold text-slate-900">Optional Cloud API Keys</p>
+            <p className="text-slate-700">
+              GEMINI_API_KEY:{' '}
+              {geminiConfigured === true
+                ? 'Configured'
+                : geminiConfigured === false
+                  ? 'Key not set (using local first-aid rules & device speech)'
+                  : 'Checking server status...'}
+            </p>
+            <p className="text-slate-700">
+              GOOGLE_MAPS_API_KEY:{' '}
+              {googlePlacesConfigured
+                ? 'Configured'
+                : 'Key not set (using OpenStreetMap hospital directory)'}
+            </p>
           </div>
         </div>
 

@@ -21,6 +21,7 @@ export type SpeechRecognitionErrorCode =
 export interface StartSpeechOptions {
   autoDetectLanguage?: boolean;
   isOnline?: boolean;
+  geminiConfigured?: boolean;
 }
 
 export interface SpeechRecognitionAdapter {
@@ -135,11 +136,12 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
       options?.isOnline ?? (typeof navigator !== 'undefined' ? navigator.onLine : true);
     const hasNativeStt = getSpeechRecognitionCtor() !== null;
     const hasRecorder = this.isMultilingualRecorderSupported();
+    const canUseCloudVoice = options?.geminiConfigured !== false;
 
-    // When online and MediaRecorder is supported, prefer multilingual Gemini transcription
+    // When online, Gemini key is available, and MediaRecorder is supported, prefer multilingual Gemini transcription
     // when auto-detecting language OR when browser SpeechRecognition is unavailable (e.g. Firefox/Safari/non-Chrome).
     const preferMultilingualAiMic =
-      online && hasRecorder && (options?.autoDetectLanguage !== false || !hasNativeStt);
+      online && canUseCloudVoice && hasRecorder && (options?.autoDetectLanguage !== false || !hasNativeStt);
 
     if (preferMultilingualAiMic) {
       await this.startMultilingualRecorder(language, callbacks);
@@ -154,7 +156,9 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
     callbacks.onStatusChange('error');
     callbacks.onError(
       'unsupported',
-      'Voice input is not supported in this browser. Please type what happened or tap an emergency scenario card below.',
+      online && !canUseCloudVoice
+        ? 'Gemini API key not set for cloud voice transcription, and browser speech input is unavailable. Please type or tap an emergency category below.'
+        : 'Voice input is not supported in this browser. Please type what happened or tap an emergency scenario card below.',
     );
   }
 
@@ -245,7 +249,7 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
             if (res.status === 503 && errJson.code === 'GEMINI_NOT_CONFIGURED') {
               callbacks.onError(
                 'network_unavailable',
-                'Cloud voice transcription is not configured. Please type or tap an emergency category below.',
+                'Gemini API key not set for cloud voice transcription. Please type or tap an emergency category below.',
               );
             } else {
               callbacks.onError(

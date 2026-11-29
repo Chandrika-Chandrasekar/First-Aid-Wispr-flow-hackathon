@@ -43,11 +43,17 @@ export async function classifyEmergency(
 
     if (!res.ok) {
       const errData = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
+      const keyNotSetNotice =
+        language === 'kn'
+          ? 'Gemini API ಕೀ ಸೆಟ್ ಆಗಿಲ್ಲ — ಸ್ಥಳೀಯ ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ನಿಯಮಗಳಿಂದ ಗುರುತಿಸಲಾಗಿದೆ.'
+          : language === 'hi'
+            ? 'Gemini API कुंजी सेट नहीं है — स्थानीय प्राथमिक चिकित्सा नियमों से पहचाना गया।'
+            : 'Gemini API key not set — matched using local first-aid rules.';
       return {
         result: offlineResult,
         fallbackNotice:
           errData.code === 'GEMINI_NOT_CONFIGURED'
-            ? 'Gemini API key is not configured on the server; used local rule matching instead.'
+            ? keyNotSetNotice
             : 'Online AI classification was unavailable; used local rule matching instead.',
       };
     }

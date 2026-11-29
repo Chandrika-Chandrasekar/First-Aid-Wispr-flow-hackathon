@@ -11,6 +11,7 @@ export interface SpeakResult {
 export interface SpeakOptions {
   rate?: number;
   isOnline?: boolean;
+  geminiConfigured?: boolean;
   onLoading?: (loading: boolean) => void;
   onStart?: () => void;
   onEnd?: () => void;
@@ -210,9 +211,11 @@ export class HybridSpeechSynthesisAdapter implements SpeechSynthesisAdapter {
       }
     }
 
-    // 2. For Kannada and Hindi (or when browser lacks native voice), synthesize via server-side Gemini TTS when online
+    // 2. For Kannada and Hindi (or when browser lacks native voice), synthesize via server-side Gemini TTS when online & configured
     const hasNative = this.hasNativeVoiceForLanguage(language);
-    const shouldUseCloudVoice = online && (language === 'kn' || language === 'hi' || !hasNative);
+    const canUseCloudVoice = options?.geminiConfigured !== false;
+    const shouldUseCloudVoice =
+      online && canUseCloudVoice && (language === 'kn' || language === 'hi' || !hasNative);
 
     if (shouldUseCloudVoice) {
       const controller = new AbortController();
