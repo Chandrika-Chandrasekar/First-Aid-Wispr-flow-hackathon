@@ -438,8 +438,15 @@ export const HospitalsScreen: React.FC<HospitalsScreenProps> = ({
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900">{t.nearbyHospitals}</h1>
           <p className="text-sm text-slate-600">
-            {d.subtitlePrefix} ({googlePlacesConfigured ? 'Google Places API' : 'OpenStreetMap'}).{' '}
-            {d.subtitleSuffix}
+            {d.subtitlePrefix} (
+            {googlePlacesConfigured
+              ? 'Google Places API'
+              : language === 'kn'
+                ? 'Google Maps ಕೀ ಸೆಟ್ ಆಗಿಲ್ಲ — OpenStreetMap'
+                : language === 'hi'
+                  ? 'Google Maps कुंजी सेट नहीं है — OpenStreetMap'
+                  : 'Google Maps key not set — using OpenStreetMap'}
+            ). {d.subtitleSuffix}
           </p>
         </div>
 

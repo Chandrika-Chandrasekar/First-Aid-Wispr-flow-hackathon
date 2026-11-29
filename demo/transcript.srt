@@ -1,0 +1,47 @@
+1
+00:00:00,323 --> 00:00:06,543
+Welcome to PranaVoice, a voice-first multilingual emergency first-aid companion for India. It opens straight to the main screen with zero login wall and runs even without API keys.
+
+2
+00:00:06,893 --> 00:00:11,893
+Users can speak or type what happened. Without a Gemini key, local deterministic rules instantly match the Severe Bleeding protocol.
+
+3
+00:00:11,993 --> 00:00:18,167
+Each protocol shows step-by-step exact actions, precautions, and clear What NOT to do safety warnings.
+
+4
+00:00:18,467 --> 00:00:23,617
+With one tap or voice command, the entire interface and every medical step switches to Kannada.
+
+5
+00:00:23,717 --> 00:00:28,537
+And switches seamlessly into Hindi, keeping native scripts intact without ever substituting English.
+
+6
+00:00:28,887 --> 00:00:34,487
+Follow-up triage questions adapt safely: answering No to normal breathing immediately branches into Cardiac Arrest and CPR guidance.
+
+7
+00:00:34,587 --> 00:00:37,589
+Emergency 112 and 108 calling always shows an explicit confirmation modal before opening the device dialer.
+
+8
+00:00:37,939 --> 00:00:42,539
+Nearby Hospitals works even without a Google Maps key by automatically falling back to OpenStreetMap.
+
+9
+00:00:42,639 --> 00:00:48,113
+Interactive map pins and ranked hospital cards show distances, phone numbers, and Google Maps directions.
+
+10
+00:00:48,463 --> 00:00:52,563
+All 16 first-aid protocols are cached offline via PWA support for zero-connectivity emergencies.
+
+11
+00:00:52,663 --> 00:00:56,370
+National Indian helplines and personal emergency contacts are stored locally on the user’s device.
+
+12
+00:00:56,720 --> 00:01:04,027
+Settings transparently report voice diagnostics and key-not-set status, while PranaVoice runs out of the box with Docker Compose.

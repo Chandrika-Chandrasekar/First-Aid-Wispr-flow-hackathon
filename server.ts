@@ -3,6 +3,7 @@ import express from 'express';
 import type { Request, Response } from 'express';
 import { execFile } from 'child_process';
 import fs from 'fs/promises';
+import http from 'http';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -174,6 +175,15 @@ function isConfiguredGeminiKey(apiKey: string | undefined): apiKey is string {
     trimmed &&
       trimmed !== 'MY_GEMINI_API_KEY' &&
       trimmed !== 'your_gemini_api_key_here',
+  );
+}
+
+function isConfiguredMapsKey(apiKey: string | undefined): apiKey is string {
+  const trimmed = apiKey?.trim();
+  return Boolean(
+    trimmed &&
+      trimmed !== 'MY_GOOGLE_MAPS_API_KEY' &&
+      trimmed !== 'your_google_maps_api_key_here',
   );
 }
 
@@ -358,12 +368,12 @@ async function startServer() {
 
   app.get('/api/health', (_req: Request, res: Response) => {
     const geminiConfigured = isConfiguredGeminiKey(process.env.GEMINI_API_KEY);
-    const mapsKey = process.env.GOOGLE_MAPS_API_KEY?.trim();
+    const googlePlacesConfigured = isConfiguredMapsKey(process.env.GOOGLE_MAPS_API_KEY);
     res.json({
       ok: true,
       geminiConfigured,
       geminiVoiceConfigured: geminiConfigured,
-      googlePlacesConfigured: Boolean(mapsKey),
+      googlePlacesConfigured,
       hospitalDirectoryFallback: 'openstreetmap_overpass',
     });
   });
@@ -1031,8 +1041,8 @@ Never force Kannada or Hindi speech into English words. Return an empty string "
       }));
     };
 
-    const googleMapsKey = process.env.GOOGLE_MAPS_API_KEY;
-    if (googleMapsKey) {
+    const googleMapsKey = process.env.GOOGLE_MAPS_API_KEY?.trim();
+    if (isConfiguredMapsKey(googleMapsKey)) {
       try {
         const placesRes = await fetch('https://places.googleapis.com/v1/places:searchNearby', {
           method: 'POST',
@@ -1525,10 +1535,15 @@ out center 200;`;
     });
   });
 
+  const httpServer = http.createServer(app);
+
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        ws: { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -1541,7 +1556,7 @@ out center 200;`;
   }
 
   const port = Number(process.env.PORT) || 3000;
-  app.listen(port, '0.0.0.0', () => {
+  httpServer.listen(port, '0.0.0.0', () => {
     console.log(`PranaVoice server listening on http://0.0.0.0:${port}`);
   });
 }

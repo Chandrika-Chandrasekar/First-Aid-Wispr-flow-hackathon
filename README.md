@@ -123,9 +123,22 @@ NODE_ENV=production npx tsx server.ts
 
 ---
 
+## Third-Party Dependencies, Cost & Availability Risks
+
+| Dependency | Purpose | Fallback Without Key / Offline | Cost & Availability Risks |
+| :--- | :--- | :--- | :--- |
+| **Google Gemini API** (`@google/genai`: `gemini-4-hydrogen`, `gemini-3.1-flash-lite`, `gemini-3.5-transcribe`, `gemini-3.8-flash-lite-tts`) | Optional server-side emergency intent classification, Kannada/Hindi/English audio transcription, and multilingual TTS | **Automatic fallback**: deterministic offline keyword/negation triage (`offlineClassifier.ts`), browser Web Speech API (`SpeechRecognition` / `SpeechSynthesis`), and explicit `"Gemini API key not set"` UI notice | Paid API beyond free tier; subject to rate limits (`429`), transient `503` outages, and network latency in low-connectivity areas |
+| **Browser Web Speech API** (`SpeechRecognition` & `SpeechSynthesis`) | Client-side voice capture and device TTS playback | Text emergency input + quick-tap visual emergency cards + complete written step-by-step protocols | Browser-dependent (best in Chromium/Android/macOS); some browsers route recognition through vendor servers; Kannada/Hindi device TTS packs may not be pre-installed |
+| **Google Places API (New)** (`GOOGLE_MAPS_API_KEY`, optional) | Optional higher-completeness hospital lookup | **Automatic fallback**: OpenStreetMap Overpass API, Nominatim, and Photon with an explicit `"Google Maps key not set — using OpenStreetMap"` notice | Usage-based billing beyond free monthly credit; requires server-side API key |
+| **OpenStreetMap (Overpass / Nominatim / Photon / Leaflet tiles)** | Free open hospital discovery, Indian area geocoding, and interactive map rendering | Manual Indian city presets and `tel:112` / `tel:108` dialing remain available | Community-maintained public mirrors can experience rate-limiting or incomplete rural clinic metadata |
+| **Firebase Auth & Cloud Firestore** (`firebase-applet-config.json`) | Optional Verified Responder Portal, `[TEST]` coordination workflow, and Admin clinical review tracking | Core voice assistant, all 17 offline protocols, `112`/`108` calling, nearby hospitals, and local emergency contacts work **without signing in** (no login wall) | Free Spark tier has daily read/write quotas; requires internet connectivity for responder sync |
+
+---
+
 ## Known Limitations
 
 - **Browser Speech APIs:** Web Speech API (`SpeechRecognition`) availability varies across browsers (best on Chromium/Android/macOS) and typically requires internet connectivity on browser implementations; text input and quick visual emergency buttons provide reliable fallbacks.
 - **Device TTS Voices:** Kannada (`kn-IN`) and Hindi (`hi-IN`) voices depend on OS/browser TTS packs; when absent, PranaVoice warns the user and keeps written instructions in the selected language.
 - **Emergency Dispatch & Responder Push:** Dialing `112`/`108` opens the device dialer (user must confirm the call); responder alerts are Firestore-backed `[TEST]` workflows rather than live SMS/push dispatch.
 - **Hospital Emergency Room Verification:** Directory results do not verify live ER beds, ICU capacity, or 24x7 trauma specialist availability.
+
