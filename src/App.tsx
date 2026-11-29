@@ -14,6 +14,7 @@ import { NavigationShell } from './components/NavigationShell';
 import type { AppScreen } from './components/NavigationShell';
 import { RespondersScreen } from './components/RespondersScreen';
 import { VoiceAssistantScreen } from './components/VoiceAssistantScreen';
+import { DASHBOARD_STRINGS } from './data/dashboardStrings';
 import { getProtocolById } from './data/protocols';
 import { UI_STRINGS } from './data/uiStrings';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
@@ -79,6 +80,7 @@ export default function App() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const lastVoiceAnalysisRef = useRef<{ text: string; at: number } | null>(null);
   const analyzingRef = useRef(false);
+  const guidePlaySeqRef = useRef(0);
 
   // Speech Recognition & TTS State
   const [micStatus, setMicStatus] = useState<
@@ -208,23 +210,104 @@ export default function App() {
     [speechRate, isOnline],
   );
 
+  const speakMessageAsync = useCallback(
+    (text: string, lang: LanguageCode, rateOverride?: number): Promise<boolean> => {
+      setTtsWarning(null);
+      return new Promise((resolve) => {
+        let settled = false;
+        const finish = (ok: boolean) => {
+          if (settled) return;
+          settled = true;
+          resolve(ok);
+        };
+
+        void speechSynthesisAdapter
+          .speak(text, lang, {
+            rate: rateOverride ?? speechRate,
+            isOnline,
+            onLoading: (loading) => {
+              if (loading) setTtsStatus('loading');
+            },
+            onStart: () => setTtsStatus('speaking'),
+            onEnd: () => {
+              setTtsStatus('idle');
+              finish(true);
+            },
+            onError: () => {
+              setTtsStatus('idle');
+              finish(false);
+            },
+          })
+          .then((res) => {
+            if (!res.voiceAvailable && res.warningMessage) {
+              setTtsWarning(res.warningMessage);
+              setTtsStatus('idle');
+              finish(false);
+            } else if (!res.started) {
+              setTtsStatus('idle');
+              finish(false);
+            }
+          })
+          .catch(() => {
+            setTtsStatus('idle');
+            finish(false);
+          });
+      });
+    },
+    [speechRate, isOnline],
+  );
+
   const speakCurrentStep = useCallback(
     (pid: ProtocolId, idx: number, lang: LanguageCode, rateOverride?: number) => {
+      guidePlaySeqRef.current += 1;
       const p = getProtocolById(pid);
       const step = p.steps[Math.min(idx, p.steps.length - 1)];
-      const message = `${step.title[lang]}. ${step.spokenInstruction[lang]}`;
+      const stepLabel = UI_STRINGS[lang].stepOf;
+      const message = `${stepLabel} ${step.stepNumber}: ${step.title[lang]}. ${step.spokenInstruction[lang]}`;
       void speakMessage(message, lang, rateOverride);
     },
     [speakMessage],
   );
 
+  const speakFullProtocolGuide = useCallback(
+    async (pid: ProtocolId, lang: LanguageCode, startIdx = 0, rateOverride?: number) => {
+      const mySeq = ++guidePlaySeqRef.current;
+      const p = getProtocolById(pid);
+      const ui = UI_STRINGS[lang];
+      const dv = DASHBOARD_STRINGS[lang].voice;
+
+      for (let i = startIdx; i < p.steps.length; i += 1) {
+        if (guidePlaySeqRef.current !== mySeq) return;
+        setStepIndex(i);
+        const step = p.steps[i];
+        const intro = i === 0 ? `${p.title[lang]}. ${dv.emergencyGuideIntro} ` : '';
+        const text = `${intro}${ui.stepOf} ${step.stepNumber}: ${step.title[lang]}. ${step.spokenInstruction[lang]}`;
+        const ok = await speakMessageAsync(text, lang, rateOverride);
+        if (!ok || guidePlaySeqRef.current !== mySeq) return;
+      }
+
+      if (guidePlaySeqRef.current !== mySeq) return;
+      for (let dIdx = 0; dIdx < p.doNotDo[lang].length; dIdx += 1) {
+        if (guidePlaySeqRef.current !== mySeq) return;
+        const ruleText =
+          dIdx === 0
+            ? `${dv.doNotDoIntroVoice} ${p.doNotDo[lang][dIdx]}`
+            : p.doNotDo[lang][dIdx];
+        const ok = await speakMessageAsync(ruleText, lang, rateOverride);
+        if (!ok || guidePlaySeqRef.current !== mySeq) return;
+      }
+    },
+    [speakMessageAsync],
+  );
+
   const handleSelectLanguage = (nextLang: LanguageCode) => {
+    guidePlaySeqRef.current += 1;
     speechSynthesisAdapter.stop();
     setTtsStatus('idle');
     setTtsWarning(null);
     setLanguage(nextLang);
     if (activeScreen === 'voice' && autoSpeak) {
-      speakCurrentStep(protocolId, stepIndex, nextLang);
+      void speakFullProtocolGuide(protocolId, nextLang, stepIndex);
     }
   };
 
@@ -304,7 +387,7 @@ export default function App() {
       setActiveScreen('voice');
 
       if (autoSpeak) {
-        speakCurrentStep(result.protocolId, 0, activeLang);
+        void speakFullProtocolGuide(result.protocolId, activeLang, 0);
       }
     } finally {
       analyzingRef.current = false;
@@ -321,7 +404,7 @@ export default function App() {
     setRecognizedText('');
     setActiveScreen('voice');
     if (autoSpeak) {
-      speakCurrentStep(pid, 0, language);
+      void speakFullProtocolGuide(pid, language, 0);
     }
   };
 
@@ -337,7 +420,7 @@ export default function App() {
       setProtocolId(branchTo);
       setStepIndex(0);
       if (autoSpeak) {
-        speakCurrentStep(branchTo, 0, targetLang);
+        void speakFullProtocolGuide(branchTo, targetLang, 0);
       }
     }
   };
@@ -367,6 +450,7 @@ export default function App() {
         handleSelectLanguage('hi');
         return;
       case 'stop_speaking':
+        guidePlaySeqRef.current += 1;
         speechSynthesisAdapter.stop();
         setTtsStatus('idle');
         return;
@@ -374,6 +458,7 @@ export default function App() {
         speakCurrentStep(protocolId, stepIndex, targetLang);
         return;
       case 'explain_again': {
+        guidePlaySeqRef.current += 1;
         const s = protocol.steps[Math.min(stepIndex, protocol.steps.length - 1)];
         void speakMessage(
           `${s.spokenInstruction[targetLang]} ${s.detailedExplanation[targetLang]}`,
@@ -441,6 +526,7 @@ export default function App() {
   const startVoiceCapture = (mode: 'home' | 'voice') => {
     setMicError(null);
     setInterimTranscript('');
+    guidePlaySeqRef.current += 1;
     speechSynthesisAdapter.stop();
     setTtsStatus('idle');
 
@@ -550,8 +636,16 @@ export default function App() {
           onSelectLanguage={handleSelectLanguage}
           onStartVoiceCapture={() => startVoiceCapture('voice')}
           onStopVoiceCapture={stopVoiceCapture}
+          onPlayFullGuide={() => {
+            void speakFullProtocolGuide(protocolId, language, 0);
+          }}
+          onSpeakStepAt={(idx) => {
+            setStepIndex(idx);
+            speakCurrentStep(protocolId, idx, language);
+          }}
           onRepeatStep={() => speakCurrentStep(protocolId, stepIndex, language)}
           onExplainAgain={() => {
+            guidePlaySeqRef.current += 1;
             const s = activeProtocol.steps[Math.min(stepIndex, activeProtocol.steps.length - 1)];
             void speakMessage(
               `${s.spokenInstruction[language]} ${s.detailedExplanation[language]}`,
@@ -573,6 +667,7 @@ export default function App() {
             }
           }}
           onStopSpeaking={() => {
+            guidePlaySeqRef.current += 1;
             speechSynthesisAdapter.stop();
             setTtsStatus('idle');
           }}
@@ -596,7 +691,7 @@ export default function App() {
           onSwitchProtocol={(pid) => {
             setProtocolId(pid);
             setStepIndex(0);
-            if (autoSpeak) speakCurrentStep(pid, 0, language);
+            if (autoSpeak) void speakFullProtocolGuide(pid, language, 0);
           }}
         />
       )}

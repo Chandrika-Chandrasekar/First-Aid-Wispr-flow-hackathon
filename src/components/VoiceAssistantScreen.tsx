@@ -51,6 +51,8 @@ interface VoiceAssistantScreenProps {
   onSelectLanguage: (lang: LanguageCode) => void;
   onStartVoiceCapture: () => void;
   onStopVoiceCapture: () => void;
+  onPlayFullGuide: () => void;
+  onSpeakStepAt: (idx: number) => void;
   onRepeatStep: () => void;
   onExplainAgain: () => void;
   onSpeakSlower: () => void;
@@ -84,6 +86,8 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
   onSelectLanguage,
   onStartVoiceCapture,
   onStopVoiceCapture,
+  onPlayFullGuide,
+  onSpeakStepAt,
   onRepeatStep,
   onExplainAgain,
   onSpeakSlower,
@@ -102,21 +106,7 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
   const d = DASHBOARD_STRINGS[language].voice;
   const protocol = getProtocolById(protocolId);
   const steps = protocol.steps;
-  const currentStep = steps[Math.min(stepIndex, steps.length - 1)];
-
-  const activeConditionalNote =
-    currentStep.conditionalNote &&
-    ((currentStep.conditionalNote.condition === 'embeddedObject' &&
-      triageContext.embeddedObject === 'yes') ||
-      (currentStep.conditionalNote.condition === 'soakedThrough' &&
-        triageContext.soakedThrough === 'yes'))
-      ? currentStep.conditionalNote.text[language]
-      : null;
-
-  const activeAgeVariant =
-    currentStep.ageVariants && triageContext.patientAgeGroup !== 'unknown'
-      ? currentStep.ageVariants[triageContext.patientAgeGroup][language]
-      : null;
+  const activeStepIdx = Math.min(stepIndex, steps.length - 1);
 
   return (
     <div className="space-y-5">
@@ -156,7 +146,8 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
               {protocol.title[language]}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-700">{t.noDiagnosisNotice}</p>
+            <p className="text-sm text-slate-800 font-medium">{protocol.shortSummary[language]}</p>
+            <p className="text-xs text-slate-600">{t.noDiagnosisNotice}</p>
           </div>
         </div>
 
@@ -250,176 +241,243 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
         </section>
       )}
 
-      {/* Main Two-Column Step & Interactive Voice Console */}
+      {/* Main Two-Column Complete Guide & Interactive Voice Console */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Step Guidance Card (8 cols) */}
+        {/* Left: Complete Step-by-Step Guide + What NOT to Do (8 cols) */}
         <div className="lg:col-span-8 space-y-4">
-          {/* Progress Bar */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5">
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-sm font-bold text-teal-800 font-mono tabular-nums">
-                {t.stepOf} {stepIndex + 1} / {steps.length}
-              </span>
-              <span className="text-xs text-slate-500 font-mono flex items-center gap-2">
+          {/* Voice Guide Controls & Progress */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
+                  {d.whatToDoTitle}
+                </h2>
+                <p className="text-xs text-slate-600 mt-0.5">{d.allStepsShownNote}</p>
+              </div>
+              <div className="flex items-center gap-3 text-xs text-slate-600 font-mono">
                 {ttsStatus === 'loading' && (
                   <span className="text-teal-700 font-sans font-semibold inline-flex items-center gap-1">
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     {d.preparingVoice}
                   </span>
                 )}
+                <span className="font-bold text-teal-800 tabular-nums">
+                  {t.stepOf} {activeStepIdx + 1} / {steps.length}
+                </span>
                 <span>
                   {d.voiceSpeed}: {speechRate.toFixed(2)}x
                 </span>
-              </span>
+              </div>
             </div>
+
             <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
               <div
                 className="h-full bg-teal-700 transition-all duration-200"
-                style={{ width: `${((stepIndex + 1) / steps.length) * 100}%` }}
+                style={{ width: `${((activeStepIdx + 1) / steps.length) * 100}%` }}
               />
             </div>
 
-            {/* Step Title & Primary Spoken Text */}
-            <div className="space-y-3">
-              <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                {currentStep.title[language]}
-              </h2>
-              <p
-                className={`leading-relaxed text-slate-900 font-medium ${
-                  largeTextMode ? 'text-xl sm:text-2xl' : 'text-base sm:text-lg'
-                }`}
+            {/* Audio Playback Controls */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <button
+                type="button"
+                onClick={onPlayFullGuide}
+                className="col-span-2 sm:col-span-2 min-h-[46px] px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold flex items-center justify-center gap-1.5"
               >
-                {currentStep.spokenInstruction[language]}
-              </p>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                {currentStep.detailedExplanation[language]}
-              </p>
-            </div>
+                <Volume2 className="w-4 h-4 shrink-0" />
+                <span className="truncate">{d.playFullGuide}</span>
+              </button>
 
-            {/* Conditional Note */}
-            {activeConditionalNote && (
-              <div className="bg-red-50 border border-red-300 rounded-xl p-4 text-sm font-semibold text-red-950 flex items-start gap-2.5">
-                <AlertOctagon className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
-                <span>{activeConditionalNote}</span>
-              </div>
-            )}
+              <button
+                type="button"
+                onClick={onRepeatStep}
+                className="min-h-[46px] px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5"
+              >
+                <RotateCcw className="w-4 h-4 shrink-0" />
+                <span className="truncate">{t.repeatStep}</span>
+              </button>
 
-            {/* Age Variant Highlight */}
-            {activeAgeVariant && (
-              <div className="bg-teal-50 border border-teal-200 rounded-xl p-4 text-sm font-semibold text-teal-950">
-                {activeAgeVariant}
-              </div>
-            )}
+              <button
+                type="button"
+                onClick={onSpeakSlower}
+                className="min-h-[46px] px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5"
+              >
+                <HelpCircle className="w-4 h-4 shrink-0" />
+                <span className="truncate">{t.speakSlower}</span>
+              </button>
 
-            {/* Exact Actions */}
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5">
-              <h3 className="text-sm font-bold text-slate-900">{t.exactActions}</h3>
-              <ul className="space-y-2">
-                {currentStep.exactActions[language].map((action, idx) => (
-                  <li key={idx} className="flex items-start gap-2.5 text-sm sm:text-base text-slate-800">
-                    <CheckCircle2 className="w-5 h-5 text-teal-700 shrink-0 mt-0.5" />
-                    <span>{action}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Precautions */}
-            <div className="text-sm text-slate-700 bg-amber-50/70 border border-amber-200 rounded-xl p-3.5">
-              <span className="font-bold text-amber-950 block mb-1">{t.precautionsLabel}</span>
-              {currentStep.precautions[language]}
-            </div>
-
-            {/* Step Navigation & Audio Controls */}
-            <div className="pt-2 border-t border-slate-200 space-y-3">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <button
-                  type="button"
-                  onClick={onRepeatStep}
-                  className="min-h-[48px] px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold flex items-center justify-center gap-1.5"
-                >
-                  <Volume2 className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{t.repeatStep}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={onExplainAgain}
-                  className="min-h-[48px] px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-sm font-semibold flex items-center justify-center gap-1.5"
-                >
-                  <HelpCircle className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{t.explainAgain}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={onSpeakSlower}
-                  className="min-h-[48px] px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-sm font-semibold flex items-center justify-center gap-1.5"
-                >
-                  <RotateCcw className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{t.speakSlower}</span>
-                </button>
-
-                {ttsStatus === 'speaking' || ttsStatus === 'paused' ? (
-                  <div className="flex gap-1.5">
-                    <button
-                      type="button"
-                      onClick={onPauseOrResume}
-                      className="flex-1 min-h-[48px] px-2 rounded-xl border border-slate-300 text-slate-900 text-xs font-semibold flex items-center justify-center gap-1"
-                    >
-                      {ttsStatus === 'paused' ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
-                      <span>{ttsStatus === 'paused' ? t.resumeSpeech : t.pauseSpeech}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onStopSpeaking}
-                      aria-label={t.stopSpeaking}
-                      className="min-h-[48px] min-w-[44px] rounded-xl border border-red-200 text-red-700 hover:bg-red-50 flex items-center justify-center"
-                    >
-                      <Square className="w-4 h-4" />
-                    </button>
-                  </div>
-                ) : (
+              {ttsStatus === 'speaking' || ttsStatus === 'paused' ? (
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={onPauseOrResume}
+                    className="flex-1 min-h-[46px] px-2 rounded-xl border border-slate-300 text-slate-900 text-xs font-semibold flex items-center justify-center gap-1"
+                  >
+                    {ttsStatus === 'paused' ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
+                    <span>{ttsStatus === 'paused' ? t.resumeSpeech : t.pauseSpeech}</span>
+                  </button>
                   <button
                     type="button"
                     onClick={onStopSpeaking}
-                    className="min-h-[48px] px-3 py-2 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold flex items-center justify-center gap-1.5"
+                    aria-label={t.stopSpeaking}
+                    className="min-h-[46px] min-w-[44px] rounded-xl border border-red-200 text-red-700 hover:bg-red-50 flex items-center justify-center"
                   >
-                    <Square className="w-4 h-4 shrink-0" />
-                    <span className="truncate">{t.stopSpeaking}</span>
+                    <Square className="w-4 h-4" />
                   </button>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between gap-3">
+                </div>
+              ) : (
                 <button
                   type="button"
-                  onClick={onPrevStep}
-                  disabled={stepIndex === 0}
-                  className="min-h-[52px] px-5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 disabled:opacity-40 text-slate-900 text-sm font-bold flex items-center gap-2"
+                  onClick={onExplainAgain}
+                  className="min-h-[46px] px-3 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5"
                 >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span>{t.previousStep}</span>
+                  <Volume2 className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{t.explainAgain}</span>
                 </button>
+              )}
+            </div>
 
-                <button
-                  type="button"
-                  onClick={onNextStep}
-                  disabled={stepIndex >= steps.length - 1}
-                  className="flex-1 sm:flex-initial min-h-[52px] px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white text-sm font-bold flex items-center justify-center gap-2"
-                >
-                  <span>{t.nextStep}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <button
+                type="button"
+                onClick={onPrevStep}
+                disabled={activeStepIdx === 0}
+                className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 disabled:opacity-40 text-slate-900 text-xs sm:text-sm font-bold flex items-center gap-1.5"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>{t.previousStep}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onNextStep}
+                disabled={activeStepIdx >= steps.length - 1}
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5"
+              >
+                <span>{t.nextStep}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
             </div>
           </div>
 
-          {/* What NOT to do & Danger Warnings */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+          {/* All Steps Rendered Completely in Order */}
+          <div className="space-y-4">
+            {steps.map((step, idx) => {
+              const isActive = idx === activeStepIdx;
+              const conditionalNote =
+                step.conditionalNote &&
+                ((step.conditionalNote.condition === 'embeddedObject' &&
+                  triageContext.embeddedObject === 'yes') ||
+                  (step.conditionalNote.condition === 'soakedThrough' &&
+                    triageContext.soakedThrough === 'yes'))
+                  ? step.conditionalNote.text[language]
+                  : null;
+              const ageVariant =
+                step.ageVariants && triageContext.patientAgeGroup !== 'unknown'
+                  ? step.ageVariants[triageContext.patientAgeGroup][language]
+                  : null;
+
+              return (
+                <article
+                  key={step.id}
+                  className={`bg-white rounded-2xl p-5 sm:p-6 space-y-4 border transition-colors ${
+                    isActive
+                      ? 'border-teal-600 ring-2 ring-teal-600/15'
+                      : 'border-slate-200'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold font-mono ${
+                            isActive
+                              ? 'bg-teal-700 text-white'
+                              : 'bg-slate-100 text-slate-800'
+                          }`}
+                        >
+                          {t.stepOf} {step.stepNumber} / {steps.length}
+                        </span>
+                        {isActive && (
+                          <span className="text-xs font-bold text-teal-800">
+                            {d.currentlySpeaking}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-lg sm:text-xl font-extrabold text-slate-900">
+                        {step.title[language]}
+                      </h3>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onSpeakStepAt(idx)}
+                      className="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold flex items-center gap-1.5 shrink-0"
+                    >
+                      <Volume2 className="w-4 h-4 text-teal-800" />
+                      <span>{d.listenThisStep}</span>
+                    </button>
+                  </div>
+
+                  <p
+                    className={`leading-relaxed text-slate-900 font-medium ${
+                      largeTextMode ? 'text-xl sm:text-2xl' : 'text-base sm:text-lg'
+                    }`}
+                  >
+                    {step.spokenInstruction[language]}
+                  </p>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    {step.detailedExplanation[language]}
+                  </p>
+
+                  {conditionalNote && (
+                    <div className="bg-red-50 border border-red-300 rounded-xl p-3.5 text-sm font-semibold text-red-950 flex items-start gap-2.5">
+                      <AlertOctagon className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
+                      <span>{conditionalNote}</span>
+                    </div>
+                  )}
+
+                  {ageVariant && (
+                    <div className="bg-teal-50 border border-teal-200 rounded-xl p-3.5 text-sm font-semibold text-teal-950">
+                      {ageVariant}
+                    </div>
+                  )}
+
+                  {/* Exact Actions for This Step */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+                    <h4 className="text-xs sm:text-sm font-bold text-slate-900 uppercase tracking-wide">
+                      {t.exactActions}
+                    </h4>
+                    <ul className="space-y-1.5">
+                      {step.exactActions[language].map((action, aIdx) => (
+                        <li
+                          key={aIdx}
+                          className={`flex items-start gap-2.5 text-slate-800 ${
+                            largeTextMode ? 'text-base sm:text-lg' : 'text-sm sm:text-base'
+                          }`}
+                        >
+                          <CheckCircle2 className="w-5 h-5 text-teal-700 shrink-0 mt-0.5" />
+                          <span>{action}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* Step Precautions */}
+                  <div className="text-xs sm:text-sm text-slate-700 bg-amber-50/70 border border-amber-200 rounded-xl p-3">
+                    <span className="font-bold text-amber-950">{t.precautionsLabel}: </span>
+                    {step.precautions[language]}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* What NOT to do & Danger Warnings (Always Prominently Shown) */}
+          <div className="bg-white border-2 border-red-200 rounded-2xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between gap-3">
-              <h3 className="text-base font-bold text-red-800 flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5" />
+              <h3 className="text-lg font-extrabold text-red-800 flex items-center gap-2">
+                <AlertTriangle className="w-5 h-5 shrink-0" />
                 <span>{t.whatNotToDo}</span>
               </h3>
               <button
@@ -431,29 +489,32 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
               </button>
             </div>
 
-            <ul className="space-y-2 text-sm text-slate-800">
+            <ul className="space-y-2.5 text-sm sm:text-base text-slate-900">
               {protocol.doNotDo[language].map((item, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <span className="font-bold text-red-700" aria-hidden="true">✕</span>
+                <li key={i} className="flex items-start gap-2.5 bg-red-50/60 border border-red-100 rounded-xl p-3">
+                  <span className="font-extrabold text-red-700 shrink-0" aria-hidden="true">✕</span>
                   <span>{item}</span>
                 </li>
               ))}
             </ul>
 
+            <div className="pt-2 border-t border-slate-200 space-y-3 text-sm text-slate-800">
+              <div>
+                <p className="font-bold text-red-900 mb-1.5">{t.dangerWarnings}</p>
+                <ul className="list-disc pl-5 space-y-1 text-slate-700">
+                  {protocol.immediateDangerWarnings[language].map((w, idx) => (
+                    <li key={idx}>{w}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                <p className="font-bold text-slate-900 mb-1">{t.whenToSeekHelp}</p>
+                <p className="text-slate-700">{protocol.whenToSeekEmergency[language]}</p>
+              </div>
+            </div>
+
             {showAllSafetyNotes && (
               <div className="pt-3 border-t border-slate-200 space-y-3 text-xs text-slate-700">
-                <div>
-                  <p className="font-bold text-slate-900 mb-1">{t.dangerWarnings}</p>
-                  <ul className="list-disc pl-4 space-y-1">
-                    {protocol.immediateDangerWarnings[language].map((w, idx) => (
-                      <li key={idx}>{w}</li>
-                    ))}
-                  </ul>
-                </div>
-                <div>
-                  <p className="font-bold text-slate-900 mb-1">{t.whenToSeekHelp}</p>
-                  <p>{protocol.whenToSeekEmergency[language]}</p>
-                </div>
                 <div>
                   <p className="font-bold text-slate-900 mb-1">{d.ageConsiderations}</p>
                   <p>{protocol.ageConsiderations[language]}</p>

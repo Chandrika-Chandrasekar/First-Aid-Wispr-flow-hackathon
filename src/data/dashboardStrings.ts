@@ -48,6 +48,13 @@ export interface DashboardStrings {
     triageCheckTitle: string;
     responderSupplementNote: string;
     openResponderCoord: string;
+    whatToDoTitle: string;
+    playFullGuide: string;
+    listenThisStep: string;
+    currentlySpeaking: string;
+    emergencyGuideIntro: string;
+    doNotDoIntroVoice: string;
+    allStepsShownNote: string;
   };
   firstAid: {
     subtitle: string;
@@ -304,6 +311,13 @@ export const DASHBOARD_STRINGS: Record<LanguageCode, DashboardStrings> = {
       responderSupplementNote:
         'Supplementary only — always dial 112 or 108 first. You can send a consented test or nearby responder alert for this emergency category.',
       openResponderCoord: 'Open Responder Coordination',
+      whatToDoTitle: 'What To Do — Complete Step-by-Step Guide',
+      playFullGuide: 'Play Complete Guide',
+      listenThisStep: 'Listen',
+      currentlySpeaking: 'Active Step',
+      emergencyGuideIntro: 'Follow all of these steps carefully.',
+      doNotDoIntroVoice: 'Important. What you must not do:',
+      allStepsShownNote: 'All steps plus Do & Do Not Do rules are shown below.',
     },
     firstAid: {
       subtitle: 'All 16 medically structured protocols are stored locally on your device.',
@@ -582,6 +596,13 @@ export const DASHBOARD_STRINGS: Record<LanguageCode, DashboardStrings> = {
       responderSupplementNote:
         'ಸಹಾಯಕ ಸೇವೆ ಮಾತ್ರ — ಮೊದಲು ಯಾವಾಗಲೂ 112 ಅಥವಾ 108 ಗೆ ಕರೆ ಮಾಡಿ. ಸಮ್ಮತಿಯೊಂದಿಗೆ ಪರೀಕ್ಷಾ ಸಹಾಯಕರ ಎಚ್ಚರಿಕೆ ಕಳುಹಿಸಬಹುದು.',
       openResponderCoord: 'ಸಹಾಯಕರ ಸಮನ್ವಯ ತೆರೆಯಿರಿ',
+      whatToDoTitle: 'ಏನು ಮಾಡಬೇಕು — ಪೂರ್ಣ ಹಂತ-ಹಂತದ ಮಾರ್ಗದರ್ಶಿ',
+      playFullGuide: 'ಪೂರ್ಣ ಮಾರ್ಗದರ್ಶಿ ಕೇಳಿ',
+      listenThisStep: 'ಕೇಳಿ',
+      currentlySpeaking: 'ಪ್ರಸ್ತುತ ಹಂತ',
+      emergencyGuideIntro: 'ಈ ಎಲ್ಲಾ ಹಂತಗಳನ್ನು ಎಚ್ಚರಿಕೆಯಿಂದ ಅನುಸರಿಸಿ.',
+      doNotDoIntroVoice: 'ಮುಖ್ಯ ಎಚ್ಚರಿಕೆ. ನೀವು ಏನು ಮಾಡಬಾರದು:',
+      allStepsShownNote: 'ಎಲ್ಲಾ ಹಂತಗಳು ಮತ್ತು ಮಾಡಬೇಕಾದ/ಮಾಡಬಾರದ ನಿಯಮಗಳನ್ನು ಕೆಳಗೆ ತೋರಿಸಲಾಗಿದೆ.',
     },
     firstAid: {
       subtitle: 'ಎಲ್ಲಾ 16 ವೈದ್ಯಕೀಯವಾಗಿ ರಚಿಸಿದ ಕ್ರಮಗಳು ನಿಮ್ಮ ಸಾಧನದಲ್ಲಿ ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಉಳಿಸಲ್ಪಟ್ಟಿವೆ.',
@@ -855,6 +876,13 @@ export const DASHBOARD_STRINGS: Record<LanguageCode, DashboardStrings> = {
       responderSupplementNote:
         'केवल अतिरिक्त सहायता — हमेशा पहले 112 या 108 पर कॉल करें। आप इस आपात स्थिति के लिए सहमति से परीक्षण अलर्ट भेज सकते हैं।',
       openResponderCoord: 'मददगार समन्वय खोलें',
+      whatToDoTitle: 'क्या करें — पूरा चरण-दर-चरण मार्गदर्शन',
+      playFullGuide: 'पूरा गाइड सुनें',
+      listenThisStep: 'सुनें',
+      currentlySpeaking: 'सक्रिय चरण',
+      emergencyGuideIntro: 'इन सभी चरणों का ध्यानपूर्वक पालन करें।',
+      doNotDoIntroVoice: 'महत्वपूर्ण। आपको क्या बिल्कुल नहीं करना है:',
+      allStepsShownNote: 'सभी चरण और क्या करें / क्या न करें नियम नीचे दिखाए गए हैं।',
     },
     firstAid: {
       subtitle: 'सभी 16 चिकित्सीय रूप से संरचित प्रोटोकॉल आपके डिवाइस पर ऑफ़लाइन सहेजे गए हैं।',
