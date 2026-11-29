@@ -126,5 +126,47 @@ export default defineConfig(() => {
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'firebase-firestore',
+                test: /node_modules[\\/](?:@firebase[\\/]firestore|firebase[\\/]firestore)/,
+              },
+              {
+                name: 'firebase-auth',
+                test: /node_modules[\\/](?:@firebase[\\/]auth|firebase[\\/]auth)/,
+              },
+              {
+                name: 'firebase-core',
+                test: /node_modules[\\/](?:@?firebase)/,
+              },
+              {
+                name: 'protocols-data',
+                test: /src[\\/]data[\\/]protocols_group/,
+              },
+              {
+                name: 'leaflet-vendor',
+                test: /node_modules[\\/]leaflet/,
+              },
+              {
+                name: 'motion-vendor',
+                test: /node_modules[\\/](?:motion|framer-motion)/,
+              },
+              {
+                name: 'icons-vendor',
+                test: /node_modules[\\/]lucide-react/,
+              },
+              {
+                name: 'react-vendor',
+                test: /node_modules[\\/](?:react|react-dom|scheduler)/,
+              },
+            ],
+          },
+        },
+      },
+    },
   };
 });

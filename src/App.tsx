@@ -1,19 +1,34 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import type { User } from 'firebase/auth';
-import { AdminDashboardScreen } from './components/AdminDashboardScreen';
-import {
-  EmergencyContactsScreen,
-  SettingsScreen,
-} from './components/ContactsAndSettingsScreen';
 import { EmergencyCallModal } from './components/EmergencyCallModal';
-import { FirstAidScreen } from './components/FirstAidScreen';
 import { HomeScreen } from './components/HomeScreen';
-import { HospitalsScreen } from './components/HospitalsScreen';
 import { NavigationShell } from './components/NavigationShell';
 import type { AppScreen } from './components/NavigationShell';
-import { RespondersScreen } from './components/RespondersScreen';
-import { VoiceAssistantScreen } from './components/VoiceAssistantScreen';
+
+const VoiceAssistantScreen = lazy(() =>
+  import('./components/VoiceAssistantScreen').then((m) => ({ default: m.VoiceAssistantScreen })),
+);
+const AdminDashboardScreen = lazy(() =>
+  import('./components/AdminDashboardScreen').then((m) => ({ default: m.AdminDashboardScreen })),
+);
+const EmergencyContactsScreen = lazy(() =>
+  import('./components/ContactsAndSettingsScreen').then((m) => ({
+    default: m.EmergencyContactsScreen,
+  })),
+);
+const SettingsScreen = lazy(() =>
+  import('./components/ContactsAndSettingsScreen').then((m) => ({ default: m.SettingsScreen })),
+);
+const FirstAidScreen = lazy(() =>
+  import('./components/FirstAidScreen').then((m) => ({ default: m.FirstAidScreen })),
+);
+const HospitalsScreen = lazy(() =>
+  import('./components/HospitalsScreen').then((m) => ({ default: m.HospitalsScreen })),
+);
+const RespondersScreen = lazy(() =>
+  import('./components/RespondersScreen').then((m) => ({ default: m.RespondersScreen })),
+);
 import { DASHBOARD_STRINGS } from './data/dashboardStrings';
 import { getProtocolById } from './data/protocols';
 import { UI_STRINGS } from './data/uiStrings';
@@ -638,157 +653,165 @@ export default function App() {
         />
       )}
 
-      {activeScreen === 'voice' && (
-        <VoiceAssistantScreen
-          language={language}
-          protocolId={protocolId}
-          stepIndex={stepIndex}
-          triageContext={triageContext}
-          recognizedText={recognizedText}
-          classification={classification}
-          fallbackNotice={fallbackNotice}
-          micStatus={micStatus}
-          micError={micError}
-          interimTranscript={interimTranscript}
-          ttsStatus={ttsStatus}
-          ttsWarning={ttsWarning}
-          speechRate={speechRate}
-          largeTextMode={largeTextMode}
-          reviewStatus={activeReviewStatus}
-          onSelectLanguage={handleSelectLanguage}
-          onStartVoiceCapture={() => startVoiceCapture('voice')}
-          onStopVoiceCapture={stopVoiceCapture}
-          onPlayFullGuide={() => {
-            void speakFullProtocolGuide(protocolId, language, 0);
-          }}
-          onSpeakStepAt={(idx) => {
-            setStepIndex(idx);
-            speakCurrentStep(protocolId, idx, language);
-          }}
-          onRepeatStep={() => speakCurrentStep(protocolId, stepIndex, language)}
-          onExplainAgain={() => {
-            guidePlaySeqRef.current += 1;
-            const s = activeProtocol.steps[Math.min(stepIndex, activeProtocol.steps.length - 1)];
-            void speakMessage(
-              `${s.spokenInstruction[language]} ${s.detailedExplanation[language]}`,
-              language,
-            );
-          }}
-          onSpeakSlower={() => {
-            const slower = Math.max(0.65, Number((speechRate - 0.15).toFixed(2)));
-            setSpeechRate(slower);
-            speakCurrentStep(protocolId, stepIndex, language, slower);
-          }}
-          onPauseOrResume={() => {
-            if (ttsStatus === 'paused') {
-              speechSynthesisAdapter.resume();
-              setTtsStatus('speaking');
-            } else {
-              speechSynthesisAdapter.pause();
-              setTtsStatus('paused');
-            }
-          }}
-          onStopSpeaking={() => {
-            guidePlaySeqRef.current += 1;
-            speechSynthesisAdapter.stop();
-            setTtsStatus('idle');
-          }}
-          onPrevStep={() => {
-            const prevIdx = Math.max(stepIndex - 1, 0);
-            setStepIndex(prevIdx);
-            if (autoSpeak) speakCurrentStep(protocolId, prevIdx, language);
-          }}
-          onNextStep={() => {
-            const nextIdx = Math.min(stepIndex + 1, activeProtocol.steps.length - 1);
-            setStepIndex(nextIdx);
-            if (autoSpeak) speakCurrentStep(protocolId, nextIdx, language);
-          }}
-          onAnswerFollowUp={(field, val, branch) => handleAnswerFollowUp(field, val, branch)}
-          onOpenEmergencyCall={() => setCallModalOpen(true)}
-          onGoToHospitals={() => setActiveScreen('hospitals')}
-          onGoToRespondersWithCategory={(pid) => {
-            setProtocolId(pid);
-            setActiveScreen('responders');
-          }}
-          onSwitchProtocol={(pid) => {
-            setProtocolId(pid);
-            setStepIndex(0);
-            if (autoSpeak) void speakFullProtocolGuide(pid, language, 0);
-          }}
-        />
-      )}
+      <Suspense
+        fallback={
+          <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm font-semibold text-slate-600">
+            Loading…
+          </div>
+        }
+      >
+        {activeScreen === 'voice' && (
+          <VoiceAssistantScreen
+            language={language}
+            protocolId={protocolId}
+            stepIndex={stepIndex}
+            triageContext={triageContext}
+            recognizedText={recognizedText}
+            classification={classification}
+            fallbackNotice={fallbackNotice}
+            micStatus={micStatus}
+            micError={micError}
+            interimTranscript={interimTranscript}
+            ttsStatus={ttsStatus}
+            ttsWarning={ttsWarning}
+            speechRate={speechRate}
+            largeTextMode={largeTextMode}
+            reviewStatus={activeReviewStatus}
+            onSelectLanguage={handleSelectLanguage}
+            onStartVoiceCapture={() => startVoiceCapture('voice')}
+            onStopVoiceCapture={stopVoiceCapture}
+            onPlayFullGuide={() => {
+              void speakFullProtocolGuide(protocolId, language, 0);
+            }}
+            onSpeakStepAt={(idx) => {
+              setStepIndex(idx);
+              speakCurrentStep(protocolId, idx, language);
+            }}
+            onRepeatStep={() => speakCurrentStep(protocolId, stepIndex, language)}
+            onExplainAgain={() => {
+              guidePlaySeqRef.current += 1;
+              const s = activeProtocol.steps[Math.min(stepIndex, activeProtocol.steps.length - 1)];
+              void speakMessage(
+                `${s.spokenInstruction[language]} ${s.detailedExplanation[language]}`,
+                language,
+              );
+            }}
+            onSpeakSlower={() => {
+              const slower = Math.max(0.65, Number((speechRate - 0.15).toFixed(2)));
+              setSpeechRate(slower);
+              speakCurrentStep(protocolId, stepIndex, language, slower);
+            }}
+            onPauseOrResume={() => {
+              if (ttsStatus === 'paused') {
+                speechSynthesisAdapter.resume();
+                setTtsStatus('speaking');
+              } else {
+                speechSynthesisAdapter.pause();
+                setTtsStatus('paused');
+              }
+            }}
+            onStopSpeaking={() => {
+              guidePlaySeqRef.current += 1;
+              speechSynthesisAdapter.stop();
+              setTtsStatus('idle');
+            }}
+            onPrevStep={() => {
+              const prevIdx = Math.max(stepIndex - 1, 0);
+              setStepIndex(prevIdx);
+              if (autoSpeak) speakCurrentStep(protocolId, prevIdx, language);
+            }}
+            onNextStep={() => {
+              const nextIdx = Math.min(stepIndex + 1, activeProtocol.steps.length - 1);
+              setStepIndex(nextIdx);
+              if (autoSpeak) speakCurrentStep(protocolId, nextIdx, language);
+            }}
+            onAnswerFollowUp={(field, val, branch) => handleAnswerFollowUp(field, val, branch)}
+            onOpenEmergencyCall={() => setCallModalOpen(true)}
+            onGoToHospitals={() => setActiveScreen('hospitals')}
+            onGoToRespondersWithCategory={(pid) => {
+              setProtocolId(pid);
+              setActiveScreen('responders');
+            }}
+            onSwitchProtocol={(pid) => {
+              setProtocolId(pid);
+              setStepIndex(0);
+              if (autoSpeak) void speakFullProtocolGuide(pid, language, 0);
+            }}
+          />
+        )}
 
-      {activeScreen === 'first_aid' && (
-        <FirstAidScreen
-          language={language}
-          isOnline={isOnline}
-          protocolReviews={protocolReviews}
-          ttsWarning={ttsWarning}
-          onSpeakText={(txt) => void speakMessage(txt, language)}
-          onOpenVoiceGuide={handleSelectProtocolDirectly}
-        />
-      )}
+        {activeScreen === 'first_aid' && (
+          <FirstAidScreen
+            language={language}
+            isOnline={isOnline}
+            protocolReviews={protocolReviews}
+            ttsWarning={ttsWarning}
+            onSpeakText={(txt) => void speakMessage(txt, language)}
+            onOpenVoiceGuide={handleSelectProtocolDirectly}
+          />
+        )}
 
-      {activeScreen === 'hospitals' && (
-        <HospitalsScreen
-          language={language}
-          isOnline={isOnline}
-          googlePlacesConfigured={googlePlacesConfigured}
-        />
-      )}
+        {activeScreen === 'hospitals' && (
+          <HospitalsScreen
+            language={language}
+            isOnline={isOnline}
+            googlePlacesConfigured={googlePlacesConfigured}
+          />
+        )}
 
-      {activeScreen === 'responders' && (
-        <RespondersScreen
-          language={language}
-          user={user}
-          isOnline={isOnline}
-          initialEmergencyCategory={protocolId}
-          verifiedResponders={verifiedResponders}
-          myProfiles={myResponderProfiles}
-          testRequests={testRequests}
-          myRequests={myRequests}
-          onSignInGoogle={handleSignInGoogle}
-        />
-      )}
+        {activeScreen === 'responders' && (
+          <RespondersScreen
+            language={language}
+            user={user}
+            isOnline={isOnline}
+            initialEmergencyCategory={protocolId}
+            verifiedResponders={verifiedResponders}
+            myProfiles={myResponderProfiles}
+            testRequests={testRequests}
+            myRequests={myRequests}
+            onSignInGoogle={handleSignInGoogle}
+          />
+        )}
 
-      {activeScreen === 'contacts' && (
-        <EmergencyContactsScreen
-          language={language}
-          contacts={contacts}
-          onAddContact={handleAddContact}
-          onRemoveContact={handleRemoveContact}
-        />
-      )}
+        {activeScreen === 'contacts' && (
+          <EmergencyContactsScreen
+            language={language}
+            contacts={contacts}
+            onAddContact={handleAddContact}
+            onRemoveContact={handleRemoveContact}
+          />
+        )}
 
-      {activeScreen === 'settings' && (
-        <SettingsScreen
-          language={language}
-          isOnline={isOnline}
-          geminiConfigured={geminiConfigured}
-          googlePlacesConfigured={googlePlacesConfigured}
-          speechRate={speechRate}
-          autoSpeak={autoSpeak}
-          largeTextMode={largeTextMode}
-          user={user}
-          onSelectLanguage={handleSelectLanguage}
-          onChangeSpeechRate={setSpeechRate}
-          onToggleAutoSpeak={setAutoSpeak}
-          onToggleLargeText={setLargeTextMode}
-          onSignOut={() => signOut(auth)}
-        />
-      )}
+        {activeScreen === 'settings' && (
+          <SettingsScreen
+            language={language}
+            isOnline={isOnline}
+            geminiConfigured={geminiConfigured}
+            googlePlacesConfigured={googlePlacesConfigured}
+            speechRate={speechRate}
+            autoSpeak={autoSpeak}
+            largeTextMode={largeTextMode}
+            user={user}
+            onSelectLanguage={handleSelectLanguage}
+            onChangeSpeechRate={setSpeechRate}
+            onToggleAutoSpeak={setAutoSpeak}
+            onToggleLargeText={setLargeTextMode}
+            onSignOut={() => signOut(auth)}
+          />
+        )}
 
-      {activeScreen === 'admin' && (
-        <AdminDashboardScreen
-          language={language}
-          user={user}
-          isAdminUser={isAdminUser}
-          allResponders={allRespondersAdmin}
-          allRequests={allRequestsAdmin}
-          protocolReviews={protocolReviews}
-          onSignInGoogle={handleSignInGoogle}
-        />
-      )}
+        {activeScreen === 'admin' && (
+          <AdminDashboardScreen
+            language={language}
+            user={user}
+            isAdminUser={isAdminUser}
+            allResponders={allRespondersAdmin}
+            allRequests={allRequestsAdmin}
+            protocolReviews={protocolReviews}
+            onSignInGoogle={handleSignInGoogle}
+          />
+        )}
+      </Suspense>
 
       <EmergencyCallModal
         isOpen={callModalOpen}
