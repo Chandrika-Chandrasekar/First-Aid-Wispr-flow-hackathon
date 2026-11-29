@@ -61,6 +61,7 @@ interface VoiceAssistantScreenProps {
   onOpenEmergencyCall: () => void;
   onGoToHospitals: () => void;
   onGoToRespondersWithCategory: (protocolId: ProtocolId) => void;
+  onSwitchProtocol: (protocolId: ProtocolId) => void;
 }
 
 export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
@@ -93,6 +94,7 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
   onOpenEmergencyCall,
   onGoToHospitals,
   onGoToRespondersWithCategory,
+  onSwitchProtocol,
 }) => {
   const [showAllSafetyNotes, setShowAllSafetyNotes] = useState(false);
   const t = UI_STRINGS[language];
@@ -128,7 +130,7 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-700">
             <span className="font-bold uppercase tracking-wide text-red-800">
-              {protocol.severity === 'critical' ? d.criticalPriority : d.urgentPriority}
+              {d.severityLabel}: {protocol.severity === 'critical' ? d.criticalPriority : d.urgentPriority}
             </span>
             <span aria-hidden="true">·</span>
             <span>
@@ -209,6 +211,24 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
             <p className="text-sm text-slate-800">
               <span className="font-semibold text-slate-600">{d.heardLabel} </span>“{recognizedText}”
             </p>
+          )}
+          {classification?.secondaryProtocolIds && classification.secondaryProtocolIds.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="text-xs font-semibold text-slate-600">{d.alsoDetectedLabel}</span>
+              {classification.secondaryProtocolIds.map((secId) => {
+                const secProtocol = getProtocolById(secId);
+                return (
+                  <button
+                    key={secId}
+                    type="button"
+                    onClick={() => onSwitchProtocol(secId)}
+                    className="px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-900"
+                  >
+                    {secProtocol.title[language]}
+                  </button>
+                );
+              })}
+            </div>
           )}
           {fallbackNotice && <p className="text-xs text-amber-800 font-medium">{fallbackNotice}</p>}
           {classification?.needsClarification && classification.clarifyingQuestion && (

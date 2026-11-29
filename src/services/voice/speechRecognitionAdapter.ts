@@ -384,6 +384,7 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
       rec.maxAlternatives = 1;
 
       let latestFinal = '';
+      let lastEmittedFinal = '';
 
       rec.onstart = () => {
         this.isListening = true;
@@ -404,8 +405,10 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
         if (interim.trim()) {
           callbacks.onInterimResult(interim.trim());
         }
-        if (latestFinal.trim()) {
-          callbacks.onFinalResult(latestFinal.trim());
+        const cleanedFinal = latestFinal.trim();
+        if (cleanedFinal && cleanedFinal !== lastEmittedFinal) {
+          lastEmittedFinal = cleanedFinal;
+          callbacks.onFinalResult(cleanedFinal);
         }
       };
 

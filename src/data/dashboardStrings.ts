@@ -29,10 +29,12 @@ export interface DashboardStrings {
   voice: {
     criticalPriority: string;
     urgentPriority: string;
+    severityLabel: string;
     lastReviewed: string;
     understoodGemini: string;
     matchedOffline: string;
     heardLabel: string;
+    alsoDetectedLabel: string;
     voiceSpeed: string;
     preparingVoice: string;
     showFullWarnings: string;
@@ -257,21 +259,23 @@ export const DASHBOARD_STRINGS: Record<LanguageCode, DashboardStrings> = {
         'Browser voice capture is unavailable here. Please type what happened or tap a quick emergency card below.',
       dialerHint: 'Opens device dialer with explicit confirmation',
       hospitalsSub: 'Real directory search & Google Maps route',
-      firstAidSub: 'All 15 offline protocols in 3 languages',
+      firstAidSub: 'All 16 offline protocols in 3 languages',
       contactsSub: 'Saved locally for offline access',
-      viewAll14: 'View all 15 protocols',
+      viewAll14: 'View all 16 protocols',
       criticalPriority: 'Critical Priority',
       urgentCare: 'Urgent Care',
       privacyFooter:
         'PranaVoice does not store raw voice recordings by default. Microphone and location permissions are requested only when you tap Speak or Nearby Hospitals.',
     },
     voice: {
-      criticalPriority: 'Critical Priority',
-      urgentPriority: 'Urgent Priority',
+      criticalPriority: 'Critical',
+      urgentPriority: 'Urgent',
+      severityLabel: 'Severity',
       lastReviewed: 'Last reviewed',
       understoodGemini: 'Understood via Gemini AI · Protocol controlled locally',
       matchedOffline: 'Matched via Offline First-Aid Rules',
       heardLabel: 'Heard:',
+      alsoDetectedLabel: 'Also detected (tap to switch):',
       voiceSpeed: 'Voice Speed',
       preparingVoice: 'Generating voice…',
       showFullWarnings: 'Show full warnings & sources',
@@ -289,10 +293,10 @@ export const DASHBOARD_STRINGS: Record<LanguageCode, DashboardStrings> = {
       openResponderCoord: 'Open Responder Coordination',
     },
     firstAid: {
-      subtitle: 'All 15 medically structured protocols are stored locally on your device.',
-      availableOfflineCount: 'Available Offline (15 protocols)',
-      searchPlaceholder: 'Search heart attack, bleeding, burn, choking, snakebite, CPR…',
-      all14Protocols: 'All 15 Protocols',
+      subtitle: 'All 16 medically structured protocols are stored locally on your device.',
+      availableOfflineCount: 'Available Offline (16 protocols)',
+      searchPlaceholder: 'Search heart attack, stroke, bleeding, burn, choking, snakebite, CPR…',
+      all14Protocols: 'All 16 Protocols',
       startVoiceGuide: 'Start Step-by-Step Voice Guide',
       availableOfflineTag: 'Available Offline',
       stepByStepTitle: 'Step-by-Step Instructions',
@@ -519,9 +523,9 @@ export const DASHBOARD_STRINGS: Record<LanguageCode, DashboardStrings> = {
         'ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಧ್ವನಿ ಇನ್‌ಪುಟ್ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ತುರ್ತು ಕಾರ್ಡ್ ಒತ್ತಿರಿ.',
       dialerHint: 'ದೃಢೀಕರಣದೊಂದಿಗೆ ಫೋನ್ ಡಯಲರ್ ತೆರೆಯುತ್ತದೆ',
       hospitalsSub: 'ನಿಜವಾದ ಆಸ್ಪತ್ರೆ ಹುಡುಕಾಟ ಮತ್ತು Google Maps ಮಾರ್ಗ',
-      firstAidSub: '3 ಭಾಷೆಗಳಲ್ಲಿ 15 ಆಫ್‌ಲೈನ್ ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ಕ್ರಮಗಳು',
+      firstAidSub: '3 ಭಾಷೆಗಳಲ್ಲಿ 16 ಆಫ್‌ಲೈನ್ ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ಕ್ರಮಗಳು',
       contactsSub: 'ಆಫ್‌ಲೈನ್ ಬಳಕೆಗಾಗಿ ಸಾಧನದಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ',
-      viewAll14: 'ಎಲ್ಲಾ 15 ಕ್ರಮಗಳನ್ನು ನೋಡಿ',
+      viewAll14: 'ಎಲ್ಲಾ 16 ಕ್ರಮಗಳನ್ನು ನೋಡಿ',
       criticalPriority: 'ಅತ್ಯಂತ ತುರ್ತು',
       urgentCare: 'ತುರ್ತು ಆರೈಕೆ',
       privacyFooter:
@@ -529,11 +533,13 @@ export const DASHBOARD_STRINGS: Record<LanguageCode, DashboardStrings> = {
     },
     voice: {
       criticalPriority: 'ಅತ್ಯಂತ ತುರ್ತು',
-      urgentPriority: 'ತುರ್ತು ಆದ್ಯತೆ',
+      urgentPriority: 'ತುರ್ತು',
+      severityLabel: 'ತೀವ್ರತೆ',
       lastReviewed: 'ಕೊನೆಯ ಪರಿಶೀಲನೆ',
       understoodGemini: 'ಜೆಮಿನಿ AI ಮೂಲಕ ಗುರುತಿಸಲಾಗಿದೆ · ಸ್ಥಳೀಯ ಸುರಕ್ಷಿತ ಕ್ರಮ',
       matchedOffline: 'ಆಫ್‌ಲೈನ್ ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ನಿಯಮಗಳಿಂದ ಗುರುತಿಸಲಾಗಿದೆ',
       heardLabel: 'ಕೇಳಿಸಿದ್ದು:',
+      alsoDetectedLabel: 'ಇತರೆ ಗುರುತಿಸಿದ ಲಕ್ಷಣಗಳು (ಬದಲಿಸಲು ಒತ್ತಿರಿ):',
       voiceSpeed: 'ಧ್ವನಿ ವೇಗ',
       preparingVoice: 'ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…',
       showFullWarnings: 'ಪೂರ್ಣ ಎಚ್ಚರಿಕೆಗಳು ಮತ್ತು ಆಧಾರಗಳನ್ನು ತೋರಿಸಿ',
@@ -551,10 +557,10 @@ export const DASHBOARD_STRINGS: Record<LanguageCode, DashboardStrings> = {
       openResponderCoord: 'ಸಹಾಯಕರ ಸಮನ್ವಯ ತೆರೆಯಿರಿ',
     },
     firstAid: {
-      subtitle: 'ಎಲ್ಲಾ 15 ವೈದ್ಯಕೀಯವಾಗಿ ರಚಿಸಿದ ಕ್ರಮಗಳು ನಿಮ್ಮ ಸಾಧನದಲ್ಲಿ ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಉಳಿಸಲ್ಪಟ್ಟಿವೆ.',
-      availableOfflineCount: 'ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಲಭ್ಯ (15 ಕ್ರಮಗಳು)',
-      searchPlaceholder: 'ಹೃದಯಾಘಾತ, ರಕ್ತಸ್ರಾವ, ಸುಟ್ಟ ಗಾಯ, ಗಂಟಲು, ಹಾವು ಕಡಿತ, CPR ಹುಡುಕಿ…',
-      all14Protocols: 'ಎಲ್ಲಾ 15 ಕ್ರಮಗಳು',
+      subtitle: 'ಎಲ್ಲಾ 16 ವೈದ್ಯಕೀಯವಾಗಿ ರಚಿಸಿದ ಕ್ರಮಗಳು ನಿಮ್ಮ ಸಾಧನದಲ್ಲಿ ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಉಳಿಸಲ್ಪಟ್ಟಿವೆ.',
+      availableOfflineCount: 'ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಲಭ್ಯ (16 ಕ್ರಮಗಳು)',
+      searchPlaceholder: 'ಹೃದಯಾಘಾತ, ಪಾರ್ಶ್ವವಾಯು, ರಕ್ತಸ್ರಾವ, ಸುಟ್ಟ ಗಾಯ, ಗಂಟಲು, ಹಾವು ಕಡಿತ, CPR ಹುಡುಕಿ…',
+      all14Protocols: 'ಎಲ್ಲಾ 16 ಕ್ರಮಗಳು',
       startVoiceGuide: 'ಹಂತ-ಹಂತದ ಧ್ವನಿ ಮಾರ್ಗದರ್ಶಿ ಆರಂಭಿಸಿ',
       availableOfflineTag: 'ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಲಭ್ಯ',
       stepByStepTitle: 'ಹಂತ-ಹಂತದ ಸೂಚನೆಗಳು',
@@ -776,21 +782,23 @@ export const DASHBOARD_STRINGS: Record<LanguageCode, DashboardStrings> = {
         'इस ब्राउज़र में वॉइस इनपुट उपलब्ध नहीं है। कृपया नीचे लिखें या आपातकालीन कार्ड चुनें।',
       dialerHint: 'स्पष्ट पुष्टि के साथ फ़ोन डायलर खुलेगा',
       hospitalsSub: 'असली अस्पताल खोज और Google Maps रास्ता',
-      firstAidSub: '3 भाषाओं में 15 ऑफ़लाइन प्रोटोकॉल',
+      firstAidSub: '3 भाषाओं में 16 ऑफ़लाइन प्रोटोकॉल',
       contactsSub: 'ऑफ़लाइन उपयोग के लिए डिवाइस पर सहेजे गए',
-      viewAll14: 'सभी 15 प्रोटोकॉल देखें',
-      criticalPriority: 'अति गंभीर प्राथमिकता',
+      viewAll14: 'सभी 16 प्रोटोकॉल देखें',
+      criticalPriority: 'अति गंभीर',
       urgentCare: 'तत्काल देखभाल',
       privacyFooter:
         'प्राणवॉयस डिफ़ॉल्ट रूप से कोई वॉइस रिकॉर्डिंग सहेजता नहीं है। माइक और लोकेशन की अनुमति केवल आपके टैप करने पर मांगी जाती है।',
     },
     voice: {
-      criticalPriority: 'अति गंभीर प्राथमिकता',
-      urgentPriority: 'तत्काल प्राथमिकता',
+      criticalPriority: 'अति गंभीर',
+      urgentPriority: 'तत्काल',
+      severityLabel: 'गंभीरता',
       lastReviewed: 'अंतिम समीक्षा',
       understoodGemini: 'जेमिनी AI द्वारा समझा गया · स्थानीय सुरक्षित प्रोटोकॉल',
       matchedOffline: 'ऑफ़लाइन प्राथमिक चिकित्सा नियमों से मिलान किया गया',
       heardLabel: 'सुना गया:',
+      alsoDetectedLabel: 'अन्य पहचाने गए संकेत (बदलने के लिए टैप करें):',
       voiceSpeed: 'आवाज़ की गति',
       preparingVoice: 'आवाज़ तैयार हो रही है…',
       showFullWarnings: 'पूरी चेतावनियाँ और स्रोत दिखाएं',
@@ -808,10 +816,10 @@ export const DASHBOARD_STRINGS: Record<LanguageCode, DashboardStrings> = {
       openResponderCoord: 'मददगार समन्वय खोलें',
     },
     firstAid: {
-      subtitle: 'सभी 15 चिकित्सीय रूप से संरचित प्रोटोकॉल आपके डिवाइस पर ऑफ़लाइन सहेजे गए हैं।',
-      availableOfflineCount: 'ऑफ़लाइन उपलब्ध (15 प्रोटोकॉल)',
-      searchPlaceholder: 'हार्ट अटैक, खून, जलना, गला घुटना, सांप का काटना, CPR खोजें…',
-      all14Protocols: 'सभी 15 प्रोटोकॉल',
+      subtitle: 'सभी 16 चिकित्सीय रूप से संरचित प्रोटोकॉल आपके डिवाइस पर ऑफ़लाइन सहेजे गए हैं।',
+      availableOfflineCount: 'ऑफ़लाइन उपलब्ध (16 प्रोटोकॉल)',
+      searchPlaceholder: 'हार्ट अटैक, स्ट्रोक, खून, जलना, गला घुटना, सांप का काटना, CPR खोजें…',
+      all14Protocols: 'सभी 16 प्रोटोकॉल',
       startVoiceGuide: 'चरण-दर-चरण वॉइस गाइड शुरू करें',
       availableOfflineTag: 'ऑफ़लाइन उपलब्ध',
       stepByStepTitle: 'चरण-दर-चरण निर्देश',

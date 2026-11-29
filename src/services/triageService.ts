@@ -18,9 +18,12 @@ export async function classifyEmergency(
     };
   }
 
+  // Always compute deterministic offline rules first (instantaneous, zero delay, enforces negation safety)
+  const offlineResult = classifyEmergencyOffline(trimmed, language);
+
   if (!isOnline) {
     return {
-      result: classifyEmergencyOffline(trimmed, language),
+      result: offlineResult,
       fallbackNotice:
         language === 'kn'
           ? 'ಆಫ್‌ಲೈನ್ ಮೋಡ್: ಸ್ಥಳೀಯ ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ನಿಯಮಗಳಿಂದ ಗುರುತಿಸಲಾಗಿದೆ.'
@@ -35,12 +38,11 @@ export async function classifyEmergency(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ transcript: trimmed, language }),
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(6500),
     });
 
     if (!res.ok) {
       const errData = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
-      const offlineResult = classifyEmergencyOffline(trimmed, language);
       return {
         result: offlineResult,
         fallbackNotice:
@@ -51,6 +53,29 @@ export async function classifyEmergency(
     }
 
     const data = (await res.json()) as Omit<EmergencyClassificationResult, 'safetyNote'>;
+
+    // Negation safety guard: never allow negated bleeding ("I am not bleeding") to select severe_bleeding
+    if (
+      offlineResult.extractedContext.hasSevereBleeding === 'no' &&
+      data.protocolId === 'severe_bleeding'
+    ) {
+      return {
+        result: {
+          ...offlineResult,
+          detectedLanguage: data.detectedLanguage || offlineResult.detectedLanguage,
+        },
+      };
+    }
+
+    const mergedSecondary = Array.from(
+      new Set([
+        ...(data.secondaryProtocolIds || []),
+        ...(offlineResult.secondaryProtocolIds || []),
+      ]),
+    )
+      .filter((id) => id !== data.protocolId && id !== 'unclear_emergency')
+      .slice(0, 2);
+
     const safetyNoteMap: Record<LanguageCode, string> = {
       en: 'Understood by Gemini AI and matched to an approved protocol structure. Not a medical diagnosis.',
       kn: 'ಜೆಮಿನಿ AI ಮೂಲಕ ಅರ್ಥೈಸಿ ಅಧಿಕೃತ ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ಕ್ರಮವನ್ನು ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ. ಇದು ವೈದ್ಯಕೀಯ ರೋಗನಿರ್ಣಯವಲ್ಲ.',
@@ -60,13 +85,14 @@ export async function classifyEmergency(
     return {
       result: {
         ...data,
+        ...(mergedSecondary.length > 0 ? { secondaryProtocolIds: mergedSecondary } : {}),
         source: 'gemini',
         safetyNote: safetyNoteMap[data.detectedLanguage || language],
       },
     };
   } catch {
     return {
-      result: classifyEmergencyOffline(trimmed, language),
+      result: offlineResult,
       fallbackNotice: 'Connection timed out; used local rule matching instead.',
     };
   }

@@ -40,6 +40,7 @@ interface HomeScreenProps {
 const QUICK_SCENARIO_IDS: ProtocolId[] = [
   'severe_bleeding',
   'heart_attack',
+  'stroke',
   'cardiac_arrest_cpr',
   'burns_scalds',
   'unconscious_breathing',
@@ -312,7 +313,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </button>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {quickProtocols.map((p) => (
             <button
               key={p.id}

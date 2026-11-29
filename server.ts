@@ -68,28 +68,30 @@ const VALID_PROTOCOL_IDS = [
   'breathing_difficulties',
   'road_accidents',
   'heart_attack',
+  'stroke',
   'unclear_emergency',
 ] as const;
 
 type ProtocolId = (typeof VALID_PROTOCOL_IDS)[number];
 
 const PROTOCOL_SUMMARIES: Record<ProtocolId, string> = {
-  severe_bleeding: 'Heavy blood loss, deep cuts, spurting blood, wound bleeding',
-  burns_scalds: 'Fire burns, hot water/oil scalds, steam burns, chemical or electrical burns',
-  adult_choking: 'Adult or teen airway blocked by food/object, unable to cough or speak',
-  child_infant_choking: 'Child (1-12 yrs) or infant (<1 yr) choking or swallowed object blocking airway',
-  cardiac_arrest_cpr: 'Collapsed person, unresponsive AND not breathing normally or no pulse',
-  unconscious_breathing: 'Fainted or unresponsive person who IS breathing normally',
-  seizures: 'Fits, convulsions, epilepsy, uncontrollable shaking or jerking',
-  fractures: 'Suspected broken arm, leg, bone deformity, or open fracture',
-  spinal_injuries: 'Suspected neck or back/spine injury after fall from height, dive, or severe trauma',
-  snakebite: 'Bitten by a snake',
-  poisoning: 'Swallowed poison, pesticide, acid, cleaner, overdose, or toxic fume inhalation',
-  severe_allergic_reaction: 'Anaphylaxis, swollen lips/tongue/throat, hives, sting or food allergy emergency',
-  breathing_difficulties: 'Asthma attack, severe breathlessness, wheezing, struggling to breathe',
-  road_accidents: 'Traffic crash, bike/car collision, pedestrian hit by vehicle',
-  heart_attack: 'Conscious person with suspected heart attack, crushing chest pain/pressure, radiating arm/jaw/back pain, cold sweat',
-  unclear_emergency: 'Ambiguous, vague, or general medical distress needing clarification',
+  severe_bleeding: 'Heavy blood loss, deep cut, blood flowing/coming out, wound will not stop bleeding',
+  burns_scalds: 'Fire burns, hot water/boiling water/hot oil scalds, skin burning, steam, chemical or electrical burns',
+  adult_choking: 'Adult/teen airway blocked by food/object, stuck in throat, unable to swallow, cannot cough or speak',
+  child_infant_choking: 'Child or baby/infant choking, swallowed a small toy/coin/food blocking throat, child cannot breathe',
+  cardiac_arrest_cpr: 'Heart stopped, suddenly collapsed/fell down and not responding or not breathing normally, no pulse',
+  unconscious_breathing: 'Fainted, passed out, not waking up, or unconscious person who IS breathing normally',
+  seizures: 'Fits, convulsions, epilepsy, uncontrollable body or limb shaking, foaming at mouth',
+  fractures: 'Broken bone/leg/arm/hand, cracked bone, severe bone pain, cannot move injured limb',
+  spinal_injuries: 'Neck/back/backbone/spine injury, fell from stairs/building/height, cannot move after falling',
+  snakebite: 'Bitten by a snake, snake bite on leg/hand, swelling after bite',
+  poisoning: 'Drank poison/pesticide, swallowed tablets/medicine overdose/chemicals, ate something poisonous',
+  severe_allergic_reaction: 'Anaphylaxis, severe allergy, face/lips/tongue swelling, throat closing, cannot breathe after eating or insect bite',
+  breathing_difficulties: 'Asthma attack, cannot breathe properly, gasping for air, wheezing, shortness of breath, struggling to breathe',
+  road_accidents: 'Bike/car/bus/truck accident, motorcycle crash, vehicle hit someone, road trauma',
+  heart_attack: 'Conscious person with suspected heart attack, chest pain/tightness/pressure, left arm/jaw pain, sweating with chest pain',
+  stroke: 'Suspected stroke / brain attack: face drooping, one-side body/hand weakness, sudden difficulty speaking properly, sudden vision/balance loss',
+  unclear_emergency: 'Ambiguous, negated-only, or general medical distress needing clarification',
 };
 
 function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -250,9 +252,18 @@ CRITICAL SAFETY RULES:
    - Set detectedLanguage to "hi" for Hindi script (हिन्दी) OR Romanized Hindi / Hinglish (e.g., "khoon beh raha hai", "jal gaya", "saans nahi aa rahi", "behosh ho gaya", "saamp ne kaata").
    - Set detectedLanguage to "en" for English.
    Always prefer the language actually used in the emergency description over the UI language.
-4. Prioritize life-threatening conditions first (cardiac_arrest_cpr if collapsed/unresponsive AND not breathing; heart_attack if conscious with suspected heart attack, chest pain/pressure, cold sweat, or arm/jaw pain; severe_bleeding if heavy bleeding; child_infant_choking if child/infant is choking; spinal_injuries if neck/back fall).
-5. If the description is genuinely ambiguous, set protocolId to "unclear_emergency", needsClarification to true, and write a short clarifyingQuestion in the detected language.
-6. Do NOT include treatment steps in clarifyingQuestion or safetyNote.
+4. Handle everyday spoken English and Indian English phrasings accurately (e.g. "fits", "loose motion/poison tablets", "hot oil fell", "bike accident", "not waking up", "face drooping", "chest tight").
+5. NEGATION DETECTION: Pay strict attention to negations! For example, "I am not bleeding" or "no bleeding" must NOT select severe_bleeding (set hasSevereBleeding="no", and choose the real active emergency or "unclear_emergency" with needsClarification=true if no other symptom is stated). Note that "not breathing normally", "not waking up", "not responding", "cannot breathe", "cannot speak", and "won't stop bleeding" ARE active emergency symptoms.
+6. MULTI-EMERGENCY PRIORITY: Prioritize the most life-threatening active emergency as protocolId:
+   (1) cardiac_arrest_cpr if collapsed/fell down and not responding or not breathing normally,
+   (2) child_infant_choking / adult_choking if choking or object/food stuck in throat (note: swallowed tablets/chemicals/poison -> poisoning),
+   (3) severe_allergic_reaction if face/lips/tongue swelling + breathing difficulty or allergy,
+   (4) severe_bleeding if heavy bleeding,
+   (5) spinal_injuries if neck/back injury or fall from stairs/height/cannot move after falling,
+   (6) breathing_difficulties, (7) heart_attack, (8) stroke, (9) unconscious_breathing (fainted/unconscious while breathing).
+   If 2 or more distinct emergencies co-occur (e.g. bike accident + severe bleeding), list up to 2 unique additional protocol IDs in secondaryProtocolIds.
+7. If the description is genuinely ambiguous or only states a negation, set protocolId to "unclear_emergency", needsClarification to true, and write a short clarifyingQuestion in the detected language.
+8. Do NOT include treatment steps in clarifyingQuestion or safetyNote.
 
 Allowed protocolId values:
 ${catalogText}`;
@@ -274,7 +285,15 @@ ${catalogText}`;
                 protocolId: {
                   type: Type.STRING,
                   enum: [...VALID_PROTOCOL_IDS],
-                  description: 'Best matching approved first-aid protocol ID.',
+                  description: 'Highest-priority approved first-aid protocol ID.',
+                },
+                secondaryProtocolIds: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.STRING,
+                    enum: [...VALID_PROTOCOL_IDS],
+                  },
+                  description: 'Up to 2 additional distinct emergencies detected in the same description.',
                 },
                 confidence: {
                   type: Type.STRING,
@@ -340,8 +359,24 @@ ${catalogText}`;
             ? parsed.detectedLanguage
             : language;
 
+        const rawSecondary = Array.isArray(parsed.secondaryProtocolIds)
+          ? parsed.secondaryProtocolIds
+          : [];
+        const secondaryProtocolIds = Array.from(
+          new Set(
+            rawSecondary.filter(
+              (id): id is ProtocolId =>
+                typeof id === 'string' &&
+                id !== protocolId &&
+                id !== 'unclear_emergency' &&
+                (VALID_PROTOCOL_IDS as readonly string[]).includes(id),
+            ),
+          ),
+        ).slice(0, 2);
+
         res.json({
           protocolId,
+          ...(secondaryProtocolIds.length > 0 ? { secondaryProtocolIds } : {}),
           confidence: parsed.confidence === 'high' || parsed.confidence === 'low' ? parsed.confidence : 'medium',
           detectedLanguage,
           source: 'gemini',

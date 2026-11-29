@@ -16,6 +16,7 @@ export type ProtocolId =
   | 'breathing_difficulties'
   | 'road_accidents'
   | 'heart_attack'
+  | 'stroke'
   | 'unclear_emergency';
 
 export type SeverityLevel = 'critical' | 'urgent' | 'moderate';
@@ -92,6 +93,7 @@ export interface FirstAidProtocol {
 
 export interface EmergencyClassificationResult {
   protocolId: ProtocolId;
+  secondaryProtocolIds?: ProtocolId[];
   confidence: 'high' | 'medium' | 'low';
   detectedLanguage: LanguageCode;
   source: 'gemini' | 'offline_rules';

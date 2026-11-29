@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import { AdminDashboardScreen } from './components/AdminDashboardScreen';
@@ -77,6 +77,8 @@ export default function App() {
   const [classification, setClassification] = useState<EmergencyClassificationResult | null>(null);
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const lastVoiceAnalysisRef = useRef<{ text: string; at: number } | null>(null);
+  const analyzingRef = useRef(false);
 
   // Speech Recognition & TTS State
   const [micStatus, setMicStatus] = useState<
@@ -229,9 +231,24 @@ export default function App() {
   const handleAnalyzeEmergency = async (
     transcript: string,
     hintedLanguage?: LanguageCode,
+    fromVoice = false,
   ) => {
     const clean = transcript.trim();
     if (!clean) return;
+
+    if (fromVoice) {
+      const normalizedKey = clean.toLowerCase();
+      const now = Date.now();
+      if (
+        analyzingRef.current ||
+        (lastVoiceAnalysisRef.current &&
+          lastVoiceAnalysisRef.current.text === normalizedKey &&
+          now - lastVoiceAnalysisRef.current.at < 2000)
+      ) {
+        return;
+      }
+      lastVoiceAnalysisRef.current = { text: normalizedKey, at: now };
+    }
 
     const cmd = parseVoiceCommand(clean);
     if (cmd === 'switch_kn') {
@@ -253,6 +270,7 @@ export default function App() {
     }
 
     setRecognizedText(clean);
+    analyzingRef.current = true;
     setIsAnalyzing(true);
     setFallbackNotice(null);
 
@@ -289,6 +307,7 @@ export default function App() {
         speakCurrentStep(result.protocolId, 0, activeLang);
       }
     } finally {
+      analyzingRef.current = false;
       setIsAnalyzing(false);
     }
   };
@@ -415,7 +434,7 @@ export default function App() {
         return;
       }
       default:
-        await handleAnalyzeEmergency(transcript, targetLang);
+        await handleAnalyzeEmergency(transcript, targetLang, true);
     }
   };
 
@@ -434,7 +453,7 @@ export default function App() {
           if (mode === 'voice') {
             void handleVoiceReplyOrCommand(finalText, detectedLang);
           } else {
-            void handleAnalyzeEmergency(finalText, detectedLang);
+            void handleAnalyzeEmergency(finalText, detectedLang, true);
           }
         },
         onError: (code, message) => {
@@ -573,6 +592,11 @@ export default function App() {
           onGoToRespondersWithCategory={(pid) => {
             setProtocolId(pid);
             setActiveScreen('responders');
+          }}
+          onSwitchProtocol={(pid) => {
+            setProtocolId(pid);
+            setStepIndex(0);
+            if (autoSpeak) speakCurrentStep(pid, 0, language);
           }}
         />
       )}
