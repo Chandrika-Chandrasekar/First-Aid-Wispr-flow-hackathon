@@ -12,7 +12,13 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
+        includeAssets: [
+          'icon.svg',
+          'apple-touch-icon.png',
+          'pwa-192x192.png',
+          'pwa-512x512.png',
+          'assets/aistudio/WhatsApp_Image_2026-11-29_at_13.18.41_77d07161.jpeg',
+        ],
         manifest: {
           id: '/',
           name: 'PranaVoice Emergency First Aid',

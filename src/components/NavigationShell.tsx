@@ -72,18 +72,18 @@ export const NavigationShell: React.FC<NavigationShellProps> = ({
       {/* Strict 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-6">
-          {/* Zone 1: Single text brand wordmark */}
+          {/* Zone 1: Brand logo */}
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className="text-lg font-extrabold tracking-tight text-slate-900 whitespace-nowrap shrink-0 flex items-center gap-2 min-h-[44px]"
+            aria-label={t.appName}
+            className="whitespace-nowrap shrink-0 flex items-center min-h-[44px] py-1 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
           >
-            <svg className="w-6 h-6 shrink-0" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <rect width="32" height="32" rx="8" fill="#DC2626" />
-              <rect x="13" y="7" width="6" height="18" rx="1.5" fill="#FFFFFF" />
-              <rect x="7" y="13" width="18" height="6" rx="1.5" fill="#FFFFFF" />
-            </svg>
-            <span>{t.appName}</span>
+            <img
+              src="/assets/aistudio/WhatsApp_Image_2026-11-29_at_13.18.41_77d07161.jpeg"
+              alt={t.appName}
+              className="h-9 sm:h-10 w-auto object-contain"
+            />
           </button>
 
           {/* Zone 2: 5 concise single-line text nav links on desktop */}
