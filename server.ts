@@ -67,6 +67,7 @@ const VALID_PROTOCOL_IDS = [
   'severe_allergic_reaction',
   'breathing_difficulties',
   'road_accidents',
+  'heart_attack',
   'unclear_emergency',
 ] as const;
 
@@ -87,6 +88,7 @@ const PROTOCOL_SUMMARIES: Record<ProtocolId, string> = {
   severe_allergic_reaction: 'Anaphylaxis, swollen lips/tongue/throat, hives, sting or food allergy emergency',
   breathing_difficulties: 'Asthma attack, severe breathlessness, wheezing, struggling to breathe',
   road_accidents: 'Traffic crash, bike/car collision, pedestrian hit by vehicle',
+  heart_attack: 'Conscious person with suspected heart attack, crushing chest pain/pressure, radiating arm/jaw/back pain, cold sweat',
   unclear_emergency: 'Ambiguous, vague, or general medical distress needing clarification',
 };
 
@@ -248,7 +250,7 @@ CRITICAL SAFETY RULES:
    - Set detectedLanguage to "hi" for Hindi script (हिन्दी) OR Romanized Hindi / Hinglish (e.g., "khoon beh raha hai", "jal gaya", "saans nahi aa rahi", "behosh ho gaya", "saamp ne kaata").
    - Set detectedLanguage to "en" for English.
    Always prefer the language actually used in the emergency description over the UI language.
-4. Prioritize life-threatening conditions first (cardiac_arrest_cpr if unresponsive & not breathing; severe_bleeding if heavy bleeding; child_infant_choking if child/infant is choking; spinal_injuries if neck/back fall).
+4. Prioritize life-threatening conditions first (cardiac_arrest_cpr if collapsed/unresponsive AND not breathing; heart_attack if conscious with suspected heart attack, chest pain/pressure, cold sweat, or arm/jaw pain; severe_bleeding if heavy bleeding; child_infant_choking if child/infant is choking; spinal_injuries if neck/back fall).
 5. If the description is genuinely ambiguous, set protocolId to "unclear_emergency", needsClarification to true, and write a short clarifyingQuestion in the detected language.
 6. Do NOT include treatment steps in clarifyingQuestion or safetyNote.
 

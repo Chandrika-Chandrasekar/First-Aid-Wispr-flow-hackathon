@@ -12,21 +12,21 @@ export function detectScriptLanguage(text: string, fallback: LanguageCode): Lang
   if (/[\u0900-\u097F]/.test(text)) return 'hi';
   const lower = text.toLowerCase();
   if (
-    /\b(rakta|raktasrava|benki|suttu|usiru|usiraata|haavu|apaghata|biddu|biddidare|gaya|praajne|murchhe|madad maadi|sahaya|kannada|nanna|nanage|obbarige|obbru|avaru|avarge|tumba|thumba|baruttide|barthide|aagide|agtide|maadi|novu|tale|ede)\b/.test(
+    /\b(rakta|raktasrava|benki|suttu|usiru|usiraata|haavu|apaghata|biddu|biddidare|gaya|praajne|murchhe|madad maadi|sahaya|kannada|nanna|nanage|obbarige|obbru|avaru|avarge|tumba|thumba|baruttide|barthide|aagide|agtide|maadi|novu|tale|ede|ede novu)\b/.test(
       lower,
     )
   ) {
     return 'kn';
   }
   if (
-    /\b(khoon|beh raha|beh rahi|aag|jal gaya|jal gayi|saans|saamp|behosh|gir gaya|gir gayi|chot|madad|bachao|dard|bukhar|hindi|mere|meri|mera)\b/.test(
+    /\b(khoon|beh raha|beh rahi|aag|jal gaya|jal gayi|saans|saamp|behosh|gir gaya|gir gayi|chot|madad|bachao|dard|bukhar|hindi|mere|meri|mera|seene|chhati)\b/.test(
       lower,
     )
   ) {
     return 'hi';
   }
   if (
-    /\b(bleeding|blood|burn|choking|accident|pain|breathing|unconscious|seizure|snake|poison|fracture|help|hospital|ambulance|english|hello|father|mother|child|someone|collapsed|fell|swallowed)\b/.test(
+    /\b(bleeding|blood|burn|choking|accident|pain|chest|heart|breathing|unconscious|seizure|snake|poison|fracture|help|hospital|ambulance|english|hello|father|mother|child|someone|collapsed|fell|swallowed)\b/.test(
       lower,
     )
   ) {

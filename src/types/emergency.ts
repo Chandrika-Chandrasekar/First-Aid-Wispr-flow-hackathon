@@ -15,6 +15,7 @@ export type ProtocolId =
   | 'severe_allergic_reaction'
   | 'breathing_difficulties'
   | 'road_accidents'
+  | 'heart_attack'
   | 'unclear_emergency';
 
 export type SeverityLevel = 'critical' | 'urgent' | 'moderate';

@@ -758,8 +758,290 @@ export const PROTOCOLS_GROUP_3: FirstAidProtocol[] = [
     },
   },
   {
-    id: 'unclear_emergency',
+    id: 'heart_attack',
     code: 'O',
+    severity: 'critical',
+    title: {
+      en: 'Suspected Heart Attack (Chest Pain)',
+      kn: 'ಹೃದಯಾಘಾತ ಶಂಕೆ (ಎದೆನೋವು)',
+      hi: 'संभावित हार्ट अटैक (सीने में दर्द)',
+    },
+    shortSummary: {
+      en: 'Call 112 / 108 immediately, keep the person completely still in a comfortable half-sitting position, loosen tight clothing, and monitor breathing continuously (switch to CPR if unresponsive and not breathing).',
+      kn: 'ತಕ್ಷಣ 112 / 108 ಗೆ ಕರೆ ಮಾಡಿ, ವ್ಯಕ್ತಿಯನ್ನು ಸಂಪೂರ್ಣ ವಿಶ್ರಾಂತಿಯಲ್ಲಿ ಅರ್ಧ-ಕುಳಿತ ಸ್ಥಿತಿಯಲ್ಲಿ ಇರಿಸಿ, ಬಿಗಿಯಾದ ಬಟ್ಟೆ ಸಡಿಲಿಸಿ ಮತ್ತು ಉಸಿರಾಟವನ್ನು ನಿರಂತರವಾಗಿ ಗಮನಿಸಿ (ಪ್ರತಿಕ್ರಿಯೆ ಮತ್ತು ಉಸಿರಾಟ ನಿಂತರೆ ತಕ್ಷಣ CPR ಆರಂಭಿಸಿ).',
+      hi: 'तुरंत 112 / 108 पर कॉल करें, व्यक्ति को पूरी तरह शांत कर आरामदायक आधी-बैठी स्थिति में रखें, तंग कपड़े ढीले करें और लगातार सांस जांचें (बेहोशी व सांस रुकने पर तुरंत सीपीआर शुरू करें)।',
+    },
+    recognitionSigns: {
+      en: [
+        'Crushing, squeezing, tightness, or heavy pressure in the center of the chest lasting more than a few minutes',
+        'Pain spreading to the left or both arms, shoulder, neck, jaw, back, or upper stomach',
+        'Cold sweat, shortness of breath, dizziness, nausea/vomiting, or sudden extreme weakness',
+      ],
+      kn: [
+        'ಎದೆಯ ಮಧ್ಯಭಾಗದಲ್ಲಿ ಒತ್ತಡ, ಬಿಗಿತ, ಭಾರ ಅಥವಾ ತೀವ್ರ ನೋವು ಕೆಲವು ನಿಮಿಷಗಳಿಗಿಂತ ಹೆಚ್ಚು ಕಾಲ ಇರುವುದು',
+        'ಎಡಗೈ ಅಥವಾ ಎರಡೂ ತೋಳುಗಳು, ಭುಜ, ಕುತ್ತಿಗೆ, ದವಡೆ, ಬೆನ್ನು ಅಥವಾ ಹೊಟ್ಟೆಯ ಮೇಲ್ಭಾಗಕ್ಕೆ ನೋವು ಹರಡುವುದು',
+        'ತಣ್ಣನೆ ಬೆವರು, ಉಸಿರಾಟದ ತೊಂದರೆ, ತಲೆತಿರುಗುವಿಕೆ, ವಾಕರಿಕೆ ಅಥವಾ ಹಠಾತ್ ದೌರ್ಬಲ್ಯ',
+      ],
+      hi: [
+        'सीने के बीच में दबाव, जकड़न, भारीपन या चुभन वाला दर्द जो कुछ मिनटों से अधिक रहे',
+        'दर्द का बाएं या दोनों बाजुओं, कंधे, गर्दन, जबड़े, पीठ या पेट के ऊपरी हिस्से तक फैलना',
+        'ठंडा पसीना आना, सांस फूलना, चक्कर आना, जी मिचलाना या अचानक अत्यधिक कमज़ोरी',
+      ],
+    },
+    immediateDangerWarnings: {
+      en: [
+        'Do NOT wait to see if chest pain goes away, and do NOT treat severe chest pressure or sweating as simple gas or acidity.',
+        'Do NOT let the person walk, climb stairs, or drive themselves to the hospital — physical exertion strains the heart.',
+        'If they suddenly collapse, become unresponsive, and stop breathing normally, switch immediately to CPR.',
+      ],
+      kn: [
+        'ನೋವು ತಾನಾಗಿಯೇ ಕಡಿಮೆಯಾಗುತ್ತದೆ ಎಂದು ಕಾಯಬೇಡಿ; ಎದೆ ಬಿಗಿತ ಮತ್ತು ಬೆವರನ್ನು ಕೇವಲ ಗ್ಯಾಸ್ಟ್ರಿಕ್ ಎಂದು ನಿರ್ಲಕ್ಷಿಸಬೇಡಿ.',
+        'ವ್ಯಕ್ತಿಯನ್ನು ನಡೆದಾಡಲು, ಮೆಟ್ಟಿಲು ಹತ್ತಲು ಅಥವಾ ಸ್ವತಃ ವಾಹನ ಚಲಾಯಿಸಲು ಬಿಡಬೇಡಿ — ದೈಹಿಕ ಶ್ರಮ ಹೃದಯದ ಮೇಲೆ ಒತ್ತಡ ಹಾಕುತ್ತದೆ.',
+        'ಹಠಾತ್ತನೆ ಪ್ರಜ್ಞೆ ತಪ್ಪಿ ಉಸಿರಾಟ ನಿಂತರೆ ತಕ್ಷಣ CPR ಆರಂಭಿಸಿ.',
+      ],
+      hi: [
+        'दर्द अपने आप ठीक होने का इंतज़ार न करें और सीने में दबाव व पसीने को सामान्य गैस या एसिडिटी समझकर न टालें।',
+        'व्यक्ति को चलने, सीढ़ियाँ चढ़ने या खुद गाड़ी चलाने न दें — शारीरिक मेहनत से हृदय पर दबाव बढ़ता है।',
+        'यदि व्यक्ति अचानक बेहोश हो जाए और सामान्य सांस रुक जाए, तो तुरंत सीपीआर शुरू करें।',
+      ],
+    },
+    initialAssessment: {
+      en: 'Check if the person is conscious and breathing normally, dial 112 / 108 on speakerphone, and keep them completely at rest.',
+      kn: 'ವ್ಯಕ್ತಿ ಪ್ರಜ್ಞೆಯಲ್ಲಿದ್ದಾರೆಯೇ ಮತ್ತು ಸಾಮಾನ್ಯವಾಗಿ ಉಸಿರಾಡುತ್ತಿದ್ದಾರೆಯೇ ಪರಿಶೀಲಿಸಿ, ಸ್ಪೀಕರ್‌ಫೋನ್‌ನಲ್ಲಿ 112 / 108 ಗೆ ಕರೆ ಮಾಡಿ, ಮತ್ತು ಸಂಪೂರ್ಣ ವಿಶ್ರಾಂತಿ ನೀಡಿ.',
+      hi: 'जांचें कि व्यक्ति होश में है और सामान्य सांस ले रहा है, स्पीकरफ़ोन पर 112 / 108 पर कॉल करें, और उन्हें पूरी तरह आराम से बिठाएं।',
+    },
+    doNotDo: {
+      en: [
+        'Do NOT allow the person to walk, exert themselves, or drive to the hospital.',
+        'Do NOT give food, water, tea/coffee, or painkillers like ibuprofen/diclofenac.',
+        'Do NOT give anything by mouth if the person is drowsy, confused, or unconscious.',
+        'Do NOT leave the person alone at any time while waiting for the ambulance.',
+      ],
+      kn: [
+        'ವ್ಯಕ್ತಿಯನ್ನು ನಡೆದಾಡಲು, ಶ್ರಮಪಡಲು ಅಥವಾ ಸ್ವತಃ ಆಸ್ಪತ್ರೆಗೆ ವಾಹನ ಚಲಾಯಿಸಲು ಬಿಡಬೇಡಿ.',
+        'ಆಹಾರ, ನೀರು, ಚಹಾ/ಕಾಫಿ ಅಥವಾ ಸಾಮಾನ್ಯ ನೋವು ನಿವಾರಕ ಮಾತ್ರೆಗಳನ್ನು (ibuprofen ಇತ್ಯಾದಿ) ಕೊಡಬೇಡಿ.',
+        'ವ್ಯಕ್ತಿ ಮಂಪರಿನಲ್ಲಿದ್ದರೆ ಅಥವಾ ಪ್ರಜ್ಞಾಹೀನರಾಗಿದ್ದರೆ ಬಾಯಿಗೆ ಏನನ್ನೂ ಹಾಕಬೇಡಿ.',
+        'ಆಂಬ್ಯುಲೆನ್ಸ್ ಬರುವವರೆಗೆ ವ್ಯಕ್ತಿಯನ್ನು ಒಬ್ಬರೇ ಬಿಟ್ಟು ಹೋಗಬೇಡಿ.',
+      ],
+      hi: [
+        'व्यक्ति को चलने, कोई मेहनत करने या खुद गाड़ी चलाकर अस्पताल जाने न दें।',
+        'खाना, पानी, चाय/कॉफी या सामान्य दर्द निवारक दवाएं (जैसे इबुप्रोफेन) न दें।',
+        'यदि व्यक्ति सुस्त, भ्रमित या बेहोश हो तो मुंह में कुछ भी न डालें।',
+        'एम्बुलेंस आने तक व्यक्ति को किसी भी पल अकेला न छोड़ें।',
+      ],
+    },
+    whenToSeekEmergency: {
+      en: 'Call 112 / 108 IMMEDIATELY for any suspected heart attack symptoms. Early cardiac care within the first hour saves heart muscle and life.',
+      kn: 'ಹೃದಯಾಘಾತದ ಯಾವುದೇ ಶಂಕೆ ಇದ್ದರೂ ತಕ್ಷಣ 112 / 108 ಗೆ ಕರೆ ಮಾಡಿ. ಮೊದಲ ಒಂದು ಗಂಟೆಯೊಳಗಿನ ಚಿಕಿತ್ಸೆ ಜೀವ ಉಳಿಸುತ್ತದೆ.',
+      hi: 'हार्ट अटैक के किसी भी संदेह पर तुरंत 112 / 108 पर कॉल करें। पहले एक घंटे में मिलने वाला इलाज हृदय और जीवन बचाता है।',
+    },
+    ageConsiderations: {
+      en: 'Elderly adults, women, and people with diabetes may have silent or atypical symptoms such as sudden breathlessness, back/jaw discomfort, unexplained sweating, or extreme fatigue without classic sharp chest pain.',
+      kn: 'ವೃದ್ಧರು, ಮಹಿಳೆಯರು ಮತ್ತು ಮಧುಮೇಹ ಇರುವವರಲ್ಲಿ ತೀವ್ರ ಎದೆನೋವು ಇಲ್ಲದೆಯೂ ಹಠಾತ್ ಉಸಿರಾಟದ ತೊಂದರೆ, ಬೆನ್ನು/ದವಡೆ ನೋವು, ವಿಪರೀತ ಬೆವರು ಅಥವಾ ದೌರ್ಬಲ್ಯ ಕಾಣಿಸಿಕೊಳ್ಳಬಹುದು.',
+      hi: 'बुज़ुर्गों, महिलाओं और मधुमेह रोगियों में तेज सीने के दर्द के बिना भी अचानक सांस फूलना, पीठ/जबड़े में तकलीफ़, अत्यधिक पसीना या भारी थकान जैसे लक्षण दिख सकते हैं।',
+    },
+    followUpQuestions: [
+      {
+        id: 'q_heart_conscious',
+        field: 'isConscious',
+        question: {
+          en: 'Is the person conscious and breathing normally right now?',
+          kn: 'ವ್ಯಕ್ತಿ ಈಗ ಪ್ರಜ್ಞೆಯಲ್ಲಿದ್ದು ಸಾಮಾನ್ಯವಾಗಿ ಉಸಿರಾಡುತ್ತಿದ್ದಾರೆಯೇ?',
+          hi: 'क्या व्यक्ति अभी होश में है और सामान्य रूप से सांस ले रहा है?',
+        },
+        quickOptions: [
+          { value: 'yes', label: { en: 'Yes, conscious & breathing', kn: 'ಹೌದು, ಪ್ರಜ್ಞೆ ಮತ್ತು ಉಸಿರಾಟವಿದೆ', hi: 'हाँ, होश में और सांस चल रही है' } },
+          { value: 'no', label: { en: 'No / collapsed & not breathing', kn: 'ಇಲ್ಲ / ಕುಸಿದು ಉಸಿರು ನಿಂತಿದೆ', hi: 'नहीं / गिर गए और सांस नहीं' } },
+        ],
+        ifNoBranchToProtocol: 'cardiac_arrest_cpr',
+      },
+      {
+        id: 'q_heart_breathing',
+        field: 'isBreathingNormally',
+        question: {
+          en: 'Are they breathing steadily without gasping?',
+          kn: 'ಅವರು ನಿರಂತರವಾಗಿ ಸಾಮಾನ್ಯ ಉಸಿರಾಟ ಮಾಡುತ್ತಿದ್ದಾರೆಯೇ?',
+          hi: 'क्या वे बिना हांफे लगातार सामान्य सांस ले रहे हैं?',
+        },
+        quickOptions: [
+          { value: 'yes', label: { en: 'Yes, breathing steadily', kn: 'ಹೌದು, ಸಾಮಾನ್ಯ ಉಸಿರಾಟ', hi: 'हाँ, सामान्य सांस है' } },
+          { value: 'no', label: { en: 'Stopped breathing', kn: 'ಉಸಿರಾಟ ನಿಂತಿದೆ', hi: 'सांस रुक गई है' } },
+        ],
+        ifNoBranchToProtocol: 'cardiac_arrest_cpr',
+      },
+    ],
+    steps: [
+      {
+        id: 'ha_1',
+        stepNumber: 1,
+        title: {
+          en: 'Call 112 / 108 Immediately and Stop All Movement',
+          kn: 'ತಕ್ಷಣ 112 / 108 ಗೆ ಕರೆ ಮಾಡಿ ಮತ್ತು ಎಲ್ಲಾ ಚಲನೆ ನಿಲ್ಲಿಸಿ',
+          hi: 'तुरंत 112 / 108 पर कॉल करें और सारी हलचल रोकें',
+        },
+        spokenInstruction: {
+          en: 'Call 112 or 108 on speakerphone right now for a suspected heart attack. Have the person stop everything they are doing immediately and sit down quietly. Do not let them walk or drive.',
+          kn: 'ಹೃದಯಾಘಾತದ ಶಂಕೆಗಾಗಿ ಈಗಲೇ ಸ್ಪೀಕರ್‌ಫೋನ್‌ನಲ್ಲಿ 112 ಅಥವಾ 108 ಗೆ ಕರೆ ಮಾಡಿ. ವ್ಯಕ್ತಿಯು ಮಾಡುತ್ತಿರುವ ಎಲ್ಲಾ ಕೆಲಸವನ್ನು ತಕ್ಷಣ ನಿಲ್ಲಿಸಿ ಶಾಂತವಾಗಿ ಕುಳಿತುಕೊಳ್ಳುವಂತೆ ಹೇಳಿ. ನಡೆದಾಡಲು ಅಥವಾ ವಾಹನ ಚಲಾಯಿಸಲು ಬಿಡಬೇಡಿ.',
+          hi: 'संभावित हार्ट अटैक के लिए अभी स्पीकरफ़ोन पर 112 या 108 पर कॉल करें। व्यक्ति से तुरंत सब कुछ छोड़कर शांत बैठने को कहें। उन्हें चलने या गाड़ी चलाने न दें।',
+        },
+        detailedExplanation: {
+          en: 'Immediate ambulance dispatch ensures defibrillation and cardiac care arrive fast, while resting reduces the heart’s oxygen demand.',
+          kn: 'ತಕ್ಷಣದ ಆಂಬ್ಯುಲೆನ್ಸ್ ಕರೆಯಿಂದ ತುರ್ತು ಹೃದಯ ಚಿಕಿತ್ಸೆ ಬೇಗ ದೊರೆಯುತ್ತದೆ ಮತ್ತು ವಿಶ್ರಾಂತಿಯು ಹೃದಯದ ಮೇಲಿನ ಒತ್ತಡವನ್ನು ಕಡಿಮೆ ಮಾಡುತ್ತದೆ.',
+          hi: 'तुरंत एम्बुलेंस बुलाने से समय पर हृदय उपचार मिल पाता है और पूर्ण विश्राम से हृदय पर ऑक्सीजन की मांग कम होती है।',
+        },
+        exactActions: {
+          en: [
+            'Dial 112 / 108 on speakerphone and clearly state "suspected heart attack / severe chest pain" with your exact address.',
+            'Keep the person calm, reassuring them that emergency help is on the way.',
+            'Send someone to unlock the main gate/door and guide the ambulance in.',
+          ],
+          kn: [
+            'ಸ್ಪೀಕರ್‌ಫೋನ್‌ನಲ್ಲಿ 112 / 108 ಗೆ ಕರೆ ಮಾಡಿ "ಹೃದಯಾಘಾತ ಶಂಕೆ / ಎದೆನೋವು" ಮತ್ತು ನಿಖರ ವಿಳಾಸ ತಿಳಿಸಿ.',
+            'ವ್ಯಕ್ತಿಗೆ ಧೈರ್ಯ ತುಂಬಿ ಶಾಂತವಾಗಿರಿಸಿ.',
+            'ಆಂಬ್ಯುಲೆನ್ಸ್‌ಗೆ ದಾರಿ ತೋರಿಸಲು ಮನೆಯ ಬಾಗಿಲು/ಗೇಟ್ ತೆರೆಯಲು ಯಾರನ್ನಾದರೂ ಕಳುಹಿಸಿ.',
+          ],
+          hi: [
+            'स्पीकरफ़ोन पर 112 / 108 डायल कर "संभावित हार्ट अटैक / सीने में तेज़ दर्द" और सटीक पता बताएं।',
+            'व्यक्ति को शांत रखें और भरोसा दिलाएं कि मदद आ रही है।',
+            'एम्बुलेंस को रास्ता दिखाने के लिए मुख्य दरवाज़ा/गेट खुलवाएं।',
+          ],
+        },
+        precautions: {
+          en: 'Never transport a suspected heart attack patient on a two-wheeler or let them walk down stairs if an ambulance or stretcher help is reachable.',
+          kn: 'ವ್ಯಕ್ತಿಯನ್ನು ಮೆಟ್ಟಿಲು ಇಳಿಸಿ ನಡೆಸಬೇಡಿ ಅಥವಾ ಬೈಕ್‌ನಲ್ಲಿ ಕೂರಿಸಿ ಕರೆದೊಯ್ಯಬೇಡಿ.',
+          hi: 'व्यक्ति को सीढ़ियाँ उतारकर पैदल न ले जाएं और न ही दोपहिया वाहन पर बिठाएं।',
+        },
+        waitForConfirmation: true,
+      },
+      {
+        id: 'ha_2',
+        stepNumber: 2,
+        title: {
+          en: 'Rest in Half-Sitting "W" Position & Loosen Tight Clothing',
+          kn: 'ಅರ್ಧ-ಕುಳಿತ "W" ಸ್ಥಿತಿಯಲ್ಲಿ ವಿಶ್ರಾಂತಿ ನೀಡಿ ಮತ್ತು ಬಟ್ಟೆ ಸಡಿಲಿಸಿ',
+          hi: 'आधी-बैठी आरामदायक स्थिति में बिठाएं और कपड़े ढीले करें',
+        },
+        spokenInstruction: {
+          en: 'Help them sit resting back against a wall, sofa, or cushions with their knees bent up slightly and head supported. Loosen tight collars, ties, belts, or clothing around the neck and chest, and clear crowds back for fresh air.',
+          kn: 'ಗೋಡೆ, ಸೋಫಾ ಅಥವಾ ದಿಂಬಿನ ಆಧಾರದಿಂದ ಮೊಣಕಾಲುಗಳನ್ನು ಸ್ವಲ್ಪ ಮಡಚಿ ಅರ್ಧ-ಕುಳಿತ ಸ್ಥಿತಿಯಲ್ಲಿ ಆರಾಮವಾಗಿ ಕೂರಿಸಿ. ಕುತ್ತಿಗೆ ಮತ್ತು ಎದೆಯ ಸುತ್ತಲಿನ ಬಿಗಿಯಾದ ಬಟ್ಟೆ ಅಥವಾ ಬೆಲ್ಟ್ ಸಡಿಲಿಸಿ, ಸುತ್ತಲಿನ ಜನರನ್ನು ದೂರ ಸರಿಸಿ ಗಾಳಿಯಾಡುವಂತೆ ಮಾಡಿ.',
+          hi: 'दीवार, सोफा या तकियों के सहारे घुटनों को हल्का मोड़ते हुए आरामदायक आधी-बैठी स्थिति में बिठाएं। गर्दन और सीने के पास के तंग कपड़े, कॉलर या बेल्ट ढीले करें और ताज़ी हवा के लिए भीड़ पीछे हटाएं।',
+        },
+        detailedExplanation: {
+          en: 'The half-sitting position with bent knees eases strain on the heart and lungs compared to lying flat.',
+          kn: 'ಮೊಣಕಾಲು ಮಡಚಿ ಅರ್ಧ-ಕುಳಿತ ಭಂಗಿಯು ನೇರವಾಗಿ ಮಲಗುವುದಕ್ಕಿಂತ ಹೃದಯ ಮತ್ತು ಶ್ವಾಸಕೋಶದ ಒತ್ತಡವನ್ನು ಕಡಿಮೆ ಮಾಡುತ್ತದೆ.',
+          hi: 'घुटने मोड़कर आधी-बैठी मुद्रा में रहने से सीधे लेटने की तुलना में हृदय और फेफड़ों पर दबाव कम पड़ता है।',
+        },
+        exactActions: {
+          en: [
+            'Place cushions behind their back and under their knees for comfort.',
+            'Loosen shirt collar, saree pallu/dupatta, tie, and waist belt.',
+            'Keep room ventilated or fan gently; avoid extreme cold or heat.',
+          ],
+          kn: [
+            'ಬೆನ್ನಿನ ಹಿಂದೆ ಮತ್ತು ಮೊಣಕಾಲಿನ ಕೆಳಗೆ ದಿಂಬುಗಳ ಆಧಾರ ನೀಡಿ.',
+            'ಶರ್ಟ್ ಕಾಲರ್, ಬೆಲ್ಟ್ ಮತ್ತು ಬಿಗಿಯಾದ ಬಟ್ಟೆಗಳನ್ನು ಸಡಿಲಿಸಿ.',
+            'ಕಿಟಕಿ ತೆರೆದು ತಾಜಾ ಗಾಳಿ ಬರುವಂತೆ ನೋಡಿಕೊಳ್ಳಿ.',
+          ],
+          hi: [
+            'पीठ के पीछे और घुटनों के नीचे सहारे के लिए तकिया रखें।',
+            'कॉलर, बेल्ट, दुपट्टा या कोई भी कसा कपड़ा ढीला करें।',
+            'कमरे में हवा आने दें और आसपास शांत माहौल रखें।',
+          ],
+        },
+        precautions: {
+          en: 'Do not force the person to lie completely flat if they feel breathless or dizzy.',
+          kn: 'ಉಸಿರಾಟ ಕಷ್ಟವಾಗುತ್ತಿದ್ದರೆ ಒತ್ತಾಯದಿಂದ ಸಮತಟ್ಟಾಗಿ ಮಲಗಿಸಬೇಡಿ.',
+          hi: 'यदि सांस फूल रही हो तो व्यक्ति को ज़बरदस्ती सीधा सपाट न लिटाएं।',
+        },
+        waitForConfirmation: true,
+      },
+      {
+        id: 'ha_3',
+        stepNumber: 3,
+        title: {
+          en: 'Check Prescribed Medication & Monitor Breathing Until Ambulance Arrives',
+          kn: 'ನಿಗದಿತ ಹೃದಯ ಔಷಧಿ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಆಂಬ್ಯುಲೆನ್ಸ್ ಬರುವವರೆಗೆ ನಿಗಾ ಇಡಿ',
+          hi: 'निर्धारित हृदय दवा जांचें और एम्बुलेंस आने तक सांस पर नज़र रखें',
+        },
+        spokenInstruction: {
+          en: 'Ask if they carry their own doctor-prescribed heart tablet such as nitroglycerin and help them take it as directed. Follow 112 or 108 medical guidance on aspirin only if they are alert and not allergic. Watch their breathing continuously—if they collapse and stop breathing normally, start CPR immediately.',
+          kn: 'ಅವರ ಬಳಿ ವೈದ್ಯರು ನೀಡಿರುವ ಹೃದಯದ ಮಾತ್ರೆ ಇದ್ದರೆ ಅದನ್ನು ತೆಗೆದುಕೊಳ್ಳಲು ಸಹಾಯ ಮಾಡಿ. 112 / 108 ವೈದ್ಯರ ಸಲಹೆಯಂತೆ ಮತ್ತು ಅಲರ್ಜಿ ಇಲ್ಲದಿದ್ದರೆ ಮಾತ್ರ ಆಸ್ಪಿರಿನ್ ಬಗ್ಗೆ ಕೇಳಿ. ನಿರಂತರವಾಗಿ ಉಸಿರಾಟ ಗಮನಿಸಿ — ಪ್ರಜ್ಞೆ ತಪ್ಪಿ ಉಸಿರು ನಿಂತರೆ ತಕ್ಷಣ CPR ಆರಂಭಿಸಿ.',
+          hi: 'पूछें कि क्या उनके पास डॉक्टर द्वारा दी गई हृदय की गोली (जैसे नाइट्रोग्लिसरीन) है और निर्देशानुसार लेने में मदद करें। एलर्जी न होने और होश में रहने पर केवल 112 / 108 डॉक्टर के निर्देशानुसार ही एस्पिरिन के बारे में पूछें। सांस पर लगातार नज़र रखें — बेहोशी और सांस रुकने पर तुरंत सीपीआर शुरू करें।',
+        },
+        detailedExplanation: {
+          en: 'Sudden cardiac arrest can develop quickly after a heart attack. Continuous monitoring lets you start chest compressions the second normal breathing stops.',
+          kn: 'ಹೃದಯಾಘಾತದ ನಂತರ ಹಠಾತ್ ಹೃದಯ ಸ್ತಂಭನ ಉಂಟಾಗುವ ಅಪಾಯವಿರುವುದರಿಂದ ನಿರಂತರ ಗಮನ ಅತ್ಯಗತ್ಯ.',
+          hi: 'हार्ट अटैक के बाद अचानक कार्डियक अरेस्ट हो सकता है, इसलिए लगातार निगरानी रखने से सांस रुकते ही तुरंत सीपीआर शुरू किया जा सकता है।',
+        },
+        exactActions: {
+          en: [
+            'Help with the patient’s own prescribed GTN / nitroglycerin spray or sublingual tablet if available.',
+            'Share age, symptoms, time pain started, and known conditions/medications with 112 / 108 medics.',
+            'If responsiveness and normal breathing stop at any moment, lay flat and begin CPR.',
+          ],
+          kn: [
+            'ಅವರ ಸ್ವಂತ ನಿಗದಿತ ನೈಟ್ರೋಗ್ಲಿಸರಿನ್ ಮಾತ್ರೆ ಇದ್ದರೆ ಬಳಸಲು ಸಹಾಯ ಮಾಡಿ.',
+            'ನೋವು ಆರಂಭವಾದ ಸಮಯ, ವಯಸ್ಸು ಮತ್ತು ಹಿಂದಿನ ಕಾಯಿಲೆಗಳ ವಿವರವನ್ನು 112 / 108 ತಂಡಕ್ಕೆ ಸಿದ್ಧವಾಗಿಡಿ.',
+            'ಪ್ರಜ್ಞೆ ಮತ್ತು ಉಸಿರಾಟ ನಿಂತರೆ ತಕ್ಷಣ ನೆಲದ ಮೇಲೆ ಮಲಗಿಸಿ CPR ಆರಂಭಿಸಿ.',
+          ],
+          hi: [
+            'मरीज़ के पास उनकी खुद की निर्धारित हृदय दवा होने पर निर्देशानुसार मदद करें।',
+            'लक्षण शुरू होने का समय, उम्र और पुरानी बीमारी/दवाओं की जानकारी 112 / 108 टीम को देने के लिए तैयार रखें।',
+            'यदि किसी भी क्षण होश और सामान्य सांस रुक जाए, तो समतल लिटाकर तुरंत सीपीआर शुरू करें।',
+          ],
+        },
+        precautions: {
+          en: 'Never give someone else’s heart medication, and never force pills into a drowsy or unconscious person’s mouth.',
+          kn: 'ಬೇರೆಯವರ ಹೃದಯ ಔಷಧಿಯನ್ನು ಎಂದಿಗೂ ಕೊಡಬೇಡಿ, ಮತ್ತು ಮಂಪರಿನಲ್ಲಿದ್ದಾಗ ಮಾತ್ರೆ ನೀಡಬೇಡಿ.',
+          hi: 'किसी और की हृदय दवा कभी न दें, और सुस्ती या बेहोशी में मुंह में कोई गोली न डालें।',
+        },
+      },
+    ],
+    sources: [
+      'AHA / Red Cross First Aid — Chest Pain & Suspected Heart Attack',
+      'NHS First Aid — Heart Attack Emergency Guidance',
+      'WHO Basic Emergency Care — Acute Chest Pain',
+    ],
+    defaultReviewStatus: 'requires_clinical_review',
+    lastReviewedDate: '2026-11-29',
+    keywords: {
+      en: [
+        'heart attack',
+        'chest pain',
+        'chest tightness',
+        'chest pressure',
+        'cardiac pain',
+        'left arm pain',
+        'jaw pain',
+        'angina',
+        'sweating chest',
+      ],
+      kn: [
+        'ಹೃದಯಾಘಾತ',
+        'ಎದೆನೋವು',
+        'ಎದೆ ನೋವು',
+        'ಎದೆ ಬಿಗಿತ',
+        'ಹಾರ್ಟ್ ಅಟ್ಯಾಕ್',
+        'ede novu',
+        'heart attack',
+        'chest pain',
+      ],
+      hi: [
+        'हार्ट अटैक',
+        'दिल का दौरा',
+        'सीने में दर्द',
+        'छाती में दर्द',
+        'दिल में दर्द',
+        'सीने में जकड़न',
+        'heart attack',
+        'chest pain',
+        'seene mein dard',
+      ],
+    },
+  },
+  {
+    id: 'unclear_emergency',
+    code: 'P',
     severity: 'urgent',
     title: {
       en: 'General Emergency Triage & Safety Escalation',
