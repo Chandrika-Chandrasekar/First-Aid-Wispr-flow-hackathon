@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#F8FAFC"/>
+  <ellipse cx="200" cy="155" rx="152" ry="102" fill="#FEE2E2" fill-opacity="0.4"/>
+  <!-- Road perspective strip -->
+  <path d="M40 248 L145 162 H255 L360 248 Z" fill="#334155"/>
+  <path d="M200 170 V244" stroke="#F8FAFC" stroke-width="5" stroke-dasharray="12 10" stroke-linecap="round"/>
+  <!-- Warning hazard triangle -->
+  <path d="M135 104 L188 198 H82 Z" fill="#FEF3C7" stroke="#DC2626" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M135 138 V166" stroke="#0F172A" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="135" cy="181" r="4" fill="#0F172A"/>
+  <!-- Motorcycle helmet (keep helmet on if neck injury possible) + medical cross -->
+  <path d="M242 152 C242 108, 318 108, 318 162 C318 184, 300 198, 274 198 C254 198, 242 178, 242 152 Z" fill="#0F766E" stroke="#0F172A" stroke-width="3.5"/>
+  <path d="M284 128 H314 C320 144, 318 160, 310 168 H282 C276 154, 276 138, 284 128 Z" fill="#E0F2FE" stroke="#0F172A" stroke-width="3"/>
+  <!-- Emergency cross badge -->
+  <circle cx="318" cy="76" r="24" fill="#FFFFFF" stroke="#DC2626" stroke-width="3"/>
+  <path d="M318 64 V88 M306 76 H330" stroke="#DC2626" stroke-width="5" stroke-linecap="round"/>
+</svg>

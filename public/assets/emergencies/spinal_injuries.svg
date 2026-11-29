@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#F8FAFC"/>
+  <ellipse cx="200" cy="155" rx="155" ry="102" fill="#FEE2E2" fill-opacity="0.45"/>
+  <ellipse cx="215" cy="224" rx="140" ry="16" fill="#CBD5E1"/>
+  <!-- Patient lying completely flat and still -->
+  <circle cx="145" cy="186" r="20" fill="#E2A984" stroke="#0F172A" stroke-width="3"/>
+  <path d="M168 178 H272 C282 178, 286 188, 284 206 H168 Z" fill="#64748B" stroke="#0F172A" stroke-width="3"/>
+  <path d="M284 196 H344" stroke="#1E293B" stroke-width="18" stroke-linecap="round"/>
+  <!-- Rescuer kneeling at head holding head/neck neutral -->
+  <circle cx="88" cy="112" r="20" fill="#E2A984" stroke="#0F172A" stroke-width="3"/>
+  <path d="M68 134 C68 122, 108 122, 112 142 L114 208 H66 Z" fill="#0F766E" stroke="#0F172A" stroke-width="3"/>
+  <!-- Hands stabilizing head on both sides -->
+  <path d="M108 156 L138 176" stroke="#E2A984" stroke-width="11" stroke-linecap="round"/>
+  <path d="M108 156 L138 176" stroke="#0F172A" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Spine alignment straight line + caution badge -->
+  <path d="M145 140 H282" stroke="#DC2626" stroke-width="3.5" stroke-dasharray="6 5"/>
+  <circle cx="322" cy="78" r="28" fill="#FFFFFF" stroke="#DC2626" stroke-width="3"/>
+  <path d="M322 60 V96" stroke="#DC2626" stroke-width="4" stroke-linecap="round" stroke-dasharray="4 4"/>
+  <path d="M312 68 H332 M312 78 H332 M312 88 H332" stroke="#0F172A" stroke-width="3" stroke-linecap="round"/>
+</svg>

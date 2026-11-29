@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { DASHBOARD_STRINGS } from '../data/dashboardStrings';
 import { SUPPORTED_LANGUAGES } from '../data/languages';
+import { getProtocolImage } from '../data/protocolImages';
 import { getProtocolById } from '../data/protocols';
 import { UI_STRINGS } from '../data/uiStrings';
 import type {
@@ -121,32 +122,42 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
     <div className="space-y-5">
       {/* Top Emergency Banner + 112 Call CTA */}
       <section
-        className={`rounded-2xl border p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 ${
+        className={`rounded-2xl border p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
           protocol.severity === 'critical'
             ? 'bg-red-50 border-red-200'
             : 'bg-amber-50 border-amber-200'
         }`}
       >
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-700">
-            <span className="font-bold uppercase tracking-wide text-red-800">
-              {d.severityLabel}: {protocol.severity === 'critical' ? d.criticalPriority : d.urgentPriority}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              {reviewStatus === 'medically_reviewed'
-                ? t.medicallyReviewedLabel
-                : t.clinicalReviewRequiredLabel}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              {d.lastReviewed}: {protocol.lastReviewedDate}
-            </span>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="w-28 sm:w-32 aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 bg-white shrink-0">
+            <img
+              src={getProtocolImage(protocol.id)}
+              alt={protocol.title[language]}
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+            />
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-            {protocol.title[language]}
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-700">{t.noDiagnosisNotice}</p>
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-700">
+              <span className="font-bold uppercase tracking-wide text-red-800">
+                {d.severityLabel}: {protocol.severity === 'critical' ? d.criticalPriority : d.urgentPriority}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {reviewStatus === 'medically_reviewed'
+                  ? t.medicallyReviewedLabel
+                  : t.clinicalReviewRequiredLabel}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {d.lastReviewed}: {protocol.lastReviewedDate}
+              </span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+              {protocol.title[language]}
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-700">{t.noDiagnosisNotice}</p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">

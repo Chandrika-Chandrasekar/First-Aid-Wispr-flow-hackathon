@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#F8FAFC"/>
+  <ellipse cx="200" cy="155" rx="150" ry="102" fill="#E6F4F1"/>
+  <!-- Immobilized lower leg resting flat & still on padded splint -->
+  <rect x="75" y="198" width="235" height="22" rx="10" fill="#CBD5E1" stroke="#0F172A" stroke-width="2.5"/>
+  <path d="M88 175 L258 178 C275 178, 286 190, 294 202 L262 204 L88 198 Z" fill="#E2A984" stroke="#0F172A" stroke-width="3"/>
+  <!-- Soft wide immobilization bandage wrap (not tight tourniquet) -->
+  <rect x="138" y="172" width="76" height="30" rx="6" fill="#FFFFFF" stroke="#0F766E" stroke-width="3"/>
+  <path d="M155 172 V202 M176 172 V202 M197 172 V202" stroke="#99F6E4" stroke-width="4"/>
+  <!-- Fang puncture indicator -->
+  <circle cx="232" cy="186" r="10" fill="#FEE2E2" stroke="#DC2626" stroke-width="2"/>
+  <circle cx="229" cy="186" r="2" fill="#DC2626"/>
+  <circle cx="235" cy="186" r="2" fill="#DC2626"/>
+  <!-- Clean snake warning emblem top right -->
+  <circle cx="315" cy="84" r="34" fill="#FFFFFF" stroke="#DC2626" stroke-width="3"/>
+  <path d="M294 98 C298 84, 314 92, 318 80 C322 68, 332 70, 336 74" stroke="#0F766E" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="336" cy="74" r="4" fill="#0F172A"/>
+  <path d="M340 74 L347 71 M340 74 L347 77" stroke="#DC2626" stroke-width="2" stroke-linecap="round"/>
+</svg>

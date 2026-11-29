@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#F8FAFC"/>
+  <ellipse cx="200" cy="155" rx="148" ry="102" fill="#FEE2E2" fill-opacity="0.45"/>
+  <!-- Chemical / medicine bottle with hazard warning -->
+  <rect x="115" y="102" width="84" height="128" rx="14" fill="#FFFFFF" stroke="#0F172A" stroke-width="3.5"/>
+  <rect x="138" y="76" width="38" height="26" rx="5" fill="#0F766E" stroke="#0F172A" stroke-width="3"/>
+  <rect x="128" y="132" width="58" height="72" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="2.5"/>
+  <!-- Hazard triangle inside label -->
+  <path d="M157 146 L176 180 H138 Z" fill="#DC2626" fill-opacity="0.2" stroke="#DC2626" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M157 158 V168" stroke="#DC2626" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="157" cy="174" r="2" fill="#DC2626"/>
+  <!-- Pills / tablets scattered -->
+  <ellipse cx="242" cy="212" rx="14" ry="8" transform="rotate(-20 242 212)" fill="#0F766E" stroke="#0F172A" stroke-width="2.5"/>
+  <ellipse cx="276" cy="222" rx="13" ry="7" transform="rotate(15 276 222)" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+  <!-- Emergency phone call icon -->
+  <circle cx="292" cy="108" r="36" fill="#0F766E" stroke="#0F172A" stroke-width="3"/>
+  <path d="M279 95 C279 114, 290 124, 307 124 L310 116 L300 112 L296 116 C291 113, 288 110, 285 104 L289 100 L285 91 Z" fill="#FFFFFF"/>
+</svg>

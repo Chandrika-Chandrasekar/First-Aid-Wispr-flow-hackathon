@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#F8FAFC"/>
+  <ellipse cx="200" cy="150" rx="145" ry="100" fill="#E6F4F1"/>
+  <!-- Medical safety shield -->
+  <path d="M200 58 L286 90 V156 C286 206, 248 238, 200 252 C152 238, 114 206, 114 156 V90 Z" fill="#FFFFFF" stroke="#0F766E" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M200 76 L268 102 V154 C268 194, 238 220, 200 232 C162 220, 132 194, 132 154 V102 Z" fill="#F0FDFA"/>
+  <!-- Medical cross + pulse check -->
+  <path d="M200 116 V180 M168 148 H232" stroke="#0F766E" stroke-width="14" stroke-linecap="round"/>
+  <path d="M148 198 H172 L182 182 L194 212 L206 188 L216 198 H252" stroke="#DC2626" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

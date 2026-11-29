@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#F8FAFC"/>
+  <ellipse cx="200" cy="155" rx="150" ry="100" fill="#FEF3C7" fill-opacity="0.55"/>
+  <ellipse cx="205" cy="222" rx="145" ry="18" fill="#CBD5E1"/>
+  <!-- Soft pillow under head -->
+  <rect x="65" y="176" width="66" height="28" rx="12" fill="#FFFFFF" stroke="#0F766E" stroke-width="3"/>
+  <!-- Person lying safely on side -->
+  <circle cx="98" cy="162" r="21" fill="#E2A984" stroke="#0F172A" stroke-width="3"/>
+  <path d="M118 162 C158 148, 212 152, 238 170 L236 202 C196 208, 148 202, 118 188 Z" fill="#0F766E" stroke="#0F172A" stroke-width="3"/>
+  <path d="M236 184 L314 205" stroke="#1E293B" stroke-width="18" stroke-linecap="round"/>
+  <path d="M236 174 L286 164 L305 204" stroke="#334155" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Shaking / motion lines -->
+  <path d="M168 134 C178 124, 192 124, 202 134" stroke="#D97706" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M158 122 C174 108, 198 108, 214 122" stroke="#D97706" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 5"/>
+  <!-- Shield + clock icon (protect head, time seizure) -->
+  <circle cx="315" cy="82" r="28" fill="#FFFFFF" stroke="#0F766E" stroke-width="3"/>
+  <path d="M315 66 V82 L326 88" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

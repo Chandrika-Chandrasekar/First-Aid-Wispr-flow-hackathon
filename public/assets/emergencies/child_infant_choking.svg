@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#F8FAFC"/>
+  <ellipse cx="200" cy="155" rx="150" ry="110" fill="#E6F4F1"/>
+  <path d="M95 235 C120 190, 145 160, 175 152 L215 148" stroke="#0F172A" stroke-width="5" stroke-linecap="round"/>
+  <!-- Rescuer seated thigh & forearm supporting infant face-down -->
+  <path d="M85 110 C105 95, 130 105, 145 140 L175 190 L275 195" stroke="#0F766E" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M85 110 C105 95, 130 105, 145 140 L175 190 L275 195" stroke="#0F172A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Rescuer head -->
+  <circle cx="102" cy="70" r="24" fill="#E2A984" stroke="#0F172A" stroke-width="3"/>
+  <path d="M82 64 C85 45, 118 45, 124 64 C112 58, 92 58, 82 64 Z" fill="#0F172A"/>
+  <!-- Infant supported face down with head lower than chest -->
+  <ellipse cx="222" cy="155" rx="34" ry="18" transform="rotate(14 222 155)" fill="#F59E0B" fill-opacity="0.25" stroke="#0F172A" stroke-width="3"/>
+  <path d="M192 146 C208 135, 240 142, 255 158 C242 172, 210 172, 192 162 Z" fill="#FFFFFF" stroke="#0F172A" stroke-width="3"/>
+  <circle cx="268" cy="170" r="16" fill="#E2A984" stroke="#0F172A" stroke-width="3"/>
+  <!-- Gentle back blow hand & directional pulse -->
+  <path d="M185 88 L215 128" stroke="#DC2626" stroke-width="5" stroke-linecap="round" stroke-dasharray="6 6"/>
+  <path d="M210 124 L218 131 L217 119" stroke="#DC2626" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M168 74 C178 65, 194 68, 200 82 L188 94 C176 92, 166 84, 168 74 Z" fill="#E2A984" stroke="#0F172A" stroke-width="3"/>
+  <!-- Medical badge -->
+  <circle cx="326" cy="72" r="24" fill="#FEE2E2" stroke="#DC2626" stroke-width="2.5"/>
+  <path d="M326 60 V84 M314 72 H338" stroke="#DC2626" stroke-width="5" stroke-linecap="round"/>
+</svg>

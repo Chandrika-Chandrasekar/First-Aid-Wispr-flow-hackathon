@@ -9,6 +9,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { DASHBOARD_STRINGS } from '../data/dashboardStrings';
+import { getProtocolImage } from '../data/protocolImages';
 import { PRIMARY_PROTOCOLS, getProtocolById } from '../data/protocols';
 import { UI_STRINGS } from '../data/uiStrings';
 import type {
@@ -96,26 +97,36 @@ export const FirstAidScreen: React.FC<FirstAidScreenProps> = ({
         )}
 
         <article className="bg-white border border-slate-200 rounded-2xl p-6 space-y-6">
-          <div className="space-y-2 border-b border-slate-200 pb-4">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-              <span className="font-bold text-red-800 uppercase">
-                {protocol.code} · {protocol.severity}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                {reviewStatus === 'medically_reviewed'
-                  ? t.medicallyReviewedLabel
-                  : t.clinicalReviewRequiredLabel}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{d.availableOfflineTag}</span>
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 border-b border-slate-200 pb-5">
+            <div className="space-y-2 flex-1">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                <span className="font-bold text-red-800 uppercase">
+                  {protocol.code} · {protocol.severity}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {reviewStatus === 'medically_reviewed'
+                    ? t.medicallyReviewedLabel
+                    : t.clinicalReviewRequiredLabel}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>{d.availableOfflineTag}</span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                {protocol.title[language]}
+              </h1>
+              <p className="text-base text-slate-700 leading-relaxed">
+                {protocol.shortSummary[language]}
+              </p>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-              {protocol.title[language]}
-            </h1>
-            <p className="text-base text-slate-700 leading-relaxed">
-              {protocol.shortSummary[language]}
-            </p>
+            <div className="w-full md:w-64 aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 bg-slate-50 shrink-0">
+              <img
+                src={getProtocolImage(protocol.id)}
+                alt={protocol.title[language]}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            </div>
           </div>
 
           {/* Danger Warnings */}
@@ -236,28 +247,39 @@ export const FirstAidScreen: React.FC<FirstAidScreenProps> = ({
           return (
             <div
               key={p.id}
-              className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between gap-4"
+              className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col justify-between"
             >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2 text-xs text-slate-600">
-                  <span
-                    className={`font-bold uppercase ${
-                      p.severity === 'critical' ? 'text-red-700' : 'text-amber-800'
-                    }`}
-                  >
-                    {p.code} · {p.severity}
-                  </span>
-                  <span>
-                    {reviewStatus === 'medically_reviewed' ? d.reviewedTag : d.reviewPendingTag}
-                  </span>
+              <div>
+                <div className="w-full aspect-[4/3] bg-slate-50 border-b border-slate-100 overflow-hidden">
+                  <img
+                    src={getProtocolImage(p.id)}
+                    alt={p.title[language]}
+                    referrerPolicy="no-referrer"
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
                 </div>
-                <h2 className="text-lg font-bold text-slate-900">{p.title[language]}</h2>
-                <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
-                  {p.shortSummary[language]}
-                </p>
+                <div className="p-5 pb-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs text-slate-600">
+                    <span
+                      className={`font-bold uppercase ${
+                        p.severity === 'critical' ? 'text-red-700' : 'text-amber-800'
+                      }`}
+                    >
+                      {p.code} · {p.severity}
+                    </span>
+                    <span>
+                      {reviewStatus === 'medically_reviewed' ? d.reviewedTag : d.reviewPendingTag}
+                    </span>
+                  </div>
+                  <h2 className="text-lg font-bold text-slate-900">{p.title[language]}</h2>
+                  <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
+                    {p.shortSummary[language]}
+                  </p>
+                </div>
               </div>
 
-              <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <div className="px-5 pb-5 pt-3 border-t border-slate-100 flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setSelectedId(p.id)}

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { DASHBOARD_STRINGS } from '../data/dashboardStrings';
 import { SUPPORTED_LANGUAGES } from '../data/languages';
+import { getProtocolImage } from '../data/protocolImages';
 import { PRIMARY_PROTOCOLS } from '../data/protocols';
 import { UI_STRINGS } from '../data/uiStrings';
 import type { LanguageCode, ProtocolId } from '../types/emergency';
@@ -319,14 +320,29 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               key={p.id}
               type="button"
               onClick={() => onSelectProtocolDirectly(p.id)}
-              className="min-h-[84px] p-4 rounded-2xl bg-white border border-slate-200 hover:border-slate-400 text-left flex flex-col justify-between gap-2 transition-colors"
+              className="rounded-2xl bg-white border border-slate-200 hover:border-slate-400 text-left flex flex-col overflow-hidden transition-colors"
             >
-              <span className="text-xs font-medium text-slate-600">
-                {p.severity === 'critical' ? d.criticalPriority : d.urgentCare}
-              </span>
-              <span className="text-base font-bold text-slate-900 leading-snug">
-                {p.title[language]}
-              </span>
+              <div className="w-full aspect-[4/3] bg-slate-50 border-b border-slate-100 overflow-hidden">
+                <img
+                  src={getProtocolImage(p.id)}
+                  alt={p.title[language]}
+                  referrerPolicy="no-referrer"
+                  loading="lazy"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="p-3.5 flex flex-col justify-between gap-1.5 flex-1">
+                <span
+                  className={`text-[11px] font-bold uppercase tracking-wide ${
+                    p.severity === 'critical' ? 'text-red-700' : 'text-amber-800'
+                  }`}
+                >
+                  {p.severity === 'critical' ? d.criticalPriority : d.urgentCare}
+                </span>
+                <span className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
+                  {p.title[language]}
+                </span>
+              </div>
             </button>
           ))}
         </div>

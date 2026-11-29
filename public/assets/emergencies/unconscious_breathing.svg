@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#F8FAFC"/>
+  <ellipse cx="200" cy="165" rx="155" ry="95" fill="#E6F4F1"/>
+  <!-- Ground mat -->
+  <ellipse cx="200" cy="222" rx="145" ry="18" fill="#CBD5E1"/>
+  <!-- Person in recovery position (on side, top knee bent, head tilted slightly back) -->
+  <circle cx="105" cy="162" r="22" fill="#E2A984" stroke="#0F172A" stroke-width="3"/>
+  <path d="M88 152 C92 135, 118 135, 124 150" fill="#0F172A"/>
+  <!-- Hand under cheek -->
+  <path d="M126 178 C115 186, 102 184, 98 175" stroke="#E2A984" stroke-width="10" stroke-linecap="round"/>
+  <path d="M126 178 C115 186, 102 184, 98 175" stroke="#0F172A" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Torso -->
+  <path d="M126 155 C160 142, 210 146, 232 162 L230 198 C195 204, 150 200, 126 186 Z" fill="#0F766E" stroke="#0F172A" stroke-width="3"/>
+  <!-- Straight lower leg & bent upper knee -->
+  <path d="M230 186 L318 208" stroke="#1E293B" stroke-width="18" stroke-linecap="round"/>
+  <path d="M230 186 L318 208" stroke="#0F172A" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M228 172 L278 148 L302 200" stroke="#334155" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M228 172 L278 148 L302 200" stroke="#0F172A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Airway breath flow waves -->
+  <path d="M74 172 C60 172, 54 164, 46 164" stroke="#0D9488" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M74 182 C60 184, 52 190, 44 190" stroke="#0D9488" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Rotation arrow -->
+  <path d="M175 108 C195 92, 225 96, 238 115" stroke="#0F766E" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 5"/>
+  <path d="M232 114 L240 118 L241 108" stroke="#0F766E" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
