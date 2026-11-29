@@ -23,9 +23,9 @@ import {
   saveEmergencyContacts,
 } from './services/contactsStorage';
 import {
-  BOOTSTRAPPED_ADMIN_EMAIL,
   auth,
   googleProvider,
+  isBootstrappedAdminEmail,
   testFirestoreConnection,
 } from './services/firebaseClient';
 import {
@@ -114,7 +114,7 @@ export default function App() {
   >({});
 
   const isAdminUser = Boolean(
-    user?.emailVerified && user?.email === BOOTSTRAPPED_ADMIN_EMAIL,
+    user?.emailVerified && isBootstrappedAdminEmail(user?.email),
   );
 
   // Sync HTML lang attribute and title across the dashboard whenever language changes
@@ -182,7 +182,7 @@ export default function App() {
       subscribeMyEmergencyRequests(user.uid, setMyRequests, logSubError('myRequests')),
     ];
 
-    if (user.emailVerified && user.email === BOOTSTRAPPED_ADMIN_EMAIL) {
+    if (user.emailVerified && isBootstrappedAdminEmail(user.email)) {
       unsubs.push(subscribeAllRespondersAdmin(setAllRespondersAdmin, logSubError('adminResponders')));
       unsubs.push(subscribeAllEmergencyRequestsAdmin(setAllRequestsAdmin, logSubError('adminRequests')));
     }

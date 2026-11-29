@@ -19,6 +19,11 @@ import {
   geocodeIndianLocation,
   reverseGeocodeLocation,
 } from '../services/hospitalService';
+import {
+  getOfflineHospitalsForCoords,
+  loadCachedOnlineHospitals,
+  saveCachedOnlineHospitals,
+} from '../data/offlineHospitals';
 import { UI_STRINGS } from '../data/uiStrings';
 import type { HospitalResult, LanguageCode } from '../types/emergency';
 import { HospitalOsmMap } from './HospitalOsmMap';
@@ -118,25 +123,56 @@ export const HospitalsScreen: React.FC<HospitalsScreenProps> = ({
       targetRadius: number,
       source?: ActiveLocationSource,
     ) => {
-      const fetchKey = `${lat.toFixed(5)}:${lng.toFixed(5)}:${targetRadius}:${targetLang}`;
+      const fetchKey = `${lat.toFixed(5)}:${lng.toFixed(5)}:${targetRadius}:${targetLang}:${isOnline ? 'on' : 'off'}`;
       lastFetchKeyRef.current = fetchKey;
       setCoords({ lat, lng, label });
       setSelectedHospitalId(null);
       if (source) setActiveSource(source);
-      setLoading(true);
       setError(null);
+
+      const applyOfflineFallback = () => {
+        if (source?.type !== 'preset') {
+          const cached = loadCachedOnlineHospitals(lat, lng);
+          if (cached && cached.hospitals.length > 0) {
+            setHospitals(cached.hospitals);
+            setProviderUsed('offline_directory');
+            return;
+          }
+        }
+        const presetId = source?.type === 'preset' ? source.presetId : undefined;
+        setHospitals(getOfflineHospitalsForCoords(lat, lng, targetLang, presetId));
+        setProviderUsed('offline_directory');
+      };
+
+      if (!isOnline) {
+        setLoading(false);
+        applyOfflineFallback();
+        return;
+      }
+
+      setLoading(true);
       try {
         const res = await fetchNearbyHospitals(lat, lng, targetRadius, targetLang);
         setHospitals(res.hospitals);
         setProviderUsed(res.provider);
-      } catch (err) {
-        setHospitals([]);
-        setError(err instanceof Error ? err.message : 'Unable to load nearby hospitals.');
+        if (res.hospitals.length > 0) {
+          saveCachedOnlineHospitals({
+            lat,
+            lng,
+            label,
+            radiusMeters: targetRadius,
+            language: targetLang,
+            hospitals: res.hospitals,
+            savedAt: Date.now(),
+          });
+        }
+      } catch {
+        applyOfflineFallback();
       } finally {
         setLoading(false);
       }
     },
-    [],
+    [isOnline],
   );
 
   const applyGpsPosition = useCallback(
@@ -251,9 +287,54 @@ export const HospitalsScreen: React.FC<HospitalsScreenProps> = ({
     [applyGpsPosition, d.offlineWarning, isOnline, stopGpsWatch],
   );
 
-  // Automatically start real-time location fetching when opening Nearby Hospitals
+  // Automatically start real-time location fetching online, or populate offline fallback when offline
   useEffect(() => {
-    if (!isOnline || userStoppedRef.current) return;
+    if (userStoppedRef.current) return;
+    if (!isOnline) {
+      if (!activeSource) {
+        const cached = loadCachedOnlineHospitals();
+        if (cached && cached.hospitals.length > 0) {
+          const source: ActiveLocationSource = {
+            type: 'pin',
+            lat: cached.lat,
+            lng: cached.lng,
+          };
+          lastFetchKeyRef.current = `${cached.lat.toFixed(5)}:${cached.lng.toFixed(5)}:${radiusRef.current}:${languageRef.current}:off`;
+          setCoords({ lat: cached.lat, lng: cached.lng, label: cached.label });
+          setActiveSource(source);
+          setHospitals(cached.hospitals);
+          setProviderUsed('offline_directory');
+          setError(null);
+        } else {
+          const defaultCity = INDIA_CITY_PRESETS[0];
+          const source: ActiveLocationSource = {
+            type: 'preset',
+            presetId: defaultCity.id,
+            lat: defaultCity.lat,
+            lng: defaultCity.lng,
+          };
+          lastFetchKeyRef.current = `${defaultCity.lat.toFixed(5)}:${defaultCity.lng.toFixed(5)}:${radiusRef.current}:${languageRef.current}:off`;
+          setCoords({
+            lat: defaultCity.lat,
+            lng: defaultCity.lng,
+            label: defaultCity.name[languageRef.current],
+          });
+          setActiveSource(source);
+          setHospitals(
+            getOfflineHospitalsForCoords(
+              defaultCity.lat,
+              defaultCity.lng,
+              languageRef.current,
+              defaultCity.id,
+            ),
+          );
+          setProviderUsed('offline_directory');
+          setError(null);
+        }
+      }
+      return;
+    }
+
     if (!activeSource && watchIdRef.current === null) {
       startLiveGpsTracking(true);
     }
@@ -265,15 +346,47 @@ export const HospitalsScreen: React.FC<HospitalsScreenProps> = ({
     };
   }, [isOnline, activeSource, startLiveGpsTracking]);
 
-  // Re-fetch and localize active place label & hospital names when language or radius changes
+  // Re-fetch and localize active place label & hospital names when language, radius, or connectivity changes
   useEffect(() => {
-    if (!activeSource || !isOnline) return;
-    const desiredKey = `${activeSource.lat.toFixed(5)}:${activeSource.lng.toFixed(5)}:${radiusMeters}:${language}`;
+    if (!activeSource) return;
+    const desiredKey = `${activeSource.lat.toFixed(5)}:${activeSource.lng.toFixed(5)}:${radiusMeters}:${language}:${isOnline ? 'on' : 'off'}`;
     if (lastFetchKeyRef.current === desiredKey) return;
     lastFetchKeyRef.current = desiredKey;
     let cancelled = false;
 
     const refreshInLanguageOrRadius = async () => {
+      if (!isOnline) {
+        let offlineLabel = formatGpsLabel(activeSource.lat, activeSource.lng, language);
+        if (activeSource.type === 'preset') {
+          const preset = INDIA_CITY_PRESETS.find((p) => p.id === activeSource.presetId);
+          if (preset) offlineLabel = preset.name[language];
+        } else {
+          const cached = loadCachedOnlineHospitals(activeSource.lat, activeSource.lng);
+          if (cached) {
+            offlineLabel = cached.label;
+          }
+        }
+        setCoords({ lat: activeSource.lat, lng: activeSource.lng, label: offlineLabel });
+        if (activeSource.type !== 'preset') {
+          const cached = loadCachedOnlineHospitals(activeSource.lat, activeSource.lng);
+          if (cached && cached.hospitals.length > 0 && cached.language === language) {
+            setHospitals(cached.hospitals);
+            setProviderUsed('offline_directory');
+            setSelectedHospitalId(null);
+            setError(null);
+            return;
+          }
+        }
+        const presetId = activeSource.type === 'preset' ? activeSource.presetId : undefined;
+        setHospitals(
+          getOfflineHospitalsForCoords(activeSource.lat, activeSource.lng, language, presetId),
+        );
+        setProviderUsed('offline_directory');
+        setSelectedHospitalId(null);
+        setError(null);
+        return;
+      }
+
       let nextLabel = formatGpsLabel(activeSource.lat, activeSource.lng, language);
       if (activeSource.type === 'preset') {
         const preset = INDIA_CITY_PRESETS.find((p) => p.id === activeSource.presetId);
@@ -317,10 +430,26 @@ export const HospitalsScreen: React.FC<HospitalsScreenProps> = ({
           setProviderUsed(res.provider);
           setSelectedHospitalId(null);
           setError(null);
+          if (res.hospitals.length > 0) {
+            saveCachedOnlineHospitals({
+              lat: activeSource.lat,
+              lng: activeSource.lng,
+              label: nextLabel,
+              radiusMeters,
+              language,
+              hospitals: res.hospitals,
+              savedAt: Date.now(),
+            });
+          }
         }
-      } catch (err) {
+      } catch {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Unable to load nearby hospitals.');
+          const presetId = activeSource.type === 'preset' ? activeSource.presetId : undefined;
+          setHospitals(
+            getOfflineHospitalsForCoords(activeSource.lat, activeSource.lng, language, presetId),
+          );
+          setProviderUsed('offline_directory');
+          setError(null);
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -628,21 +757,34 @@ export const HospitalsScreen: React.FC<HospitalsScreenProps> = ({
       {/* Interactive Map + Ranked Results */}
       {coords && (
         <section className="space-y-4">
-          <HospitalOsmMap
-            centerLat={coords.lat}
-            centerLng={coords.lng}
-            radiusMeters={radiusMeters}
-            hospitals={hospitals}
-            selectedHospitalId={selectedHospitalId}
-            yourPinLabel={d.yourPinLabel}
-            adjustPinHint={d.adjustPinHint}
-            navigateLabel={d.navigateMaps}
-            formatDistance={formatDistance}
-            onSelectHospital={(id) => setSelectedHospitalId(id)}
-            onRelocatePin={(lat, lng) => {
-              void handleRelocatePin(lat, lng);
-            }}
-          />
+          {isOnline ? (
+            <HospitalOsmMap
+              centerLat={coords.lat}
+              centerLng={coords.lng}
+              radiusMeters={radiusMeters}
+              hospitals={hospitals}
+              selectedHospitalId={selectedHospitalId}
+              yourPinLabel={d.yourPinLabel}
+              adjustPinHint={d.adjustPinHint}
+              navigateLabel={d.navigateMaps}
+              formatDistance={formatDistance}
+              onSelectHospital={(id) => setSelectedHospitalId(id)}
+              onRelocatePin={(lat, lng) => {
+                void handleRelocatePin(lat, lng);
+              }}
+            />
+          ) : (
+            <div className="bg-slate-100 border border-slate-300 rounded-2xl p-4 text-xs sm:text-sm text-slate-700 flex items-center gap-2.5">
+              <MapPin className="w-4 h-4 text-teal-700 shrink-0" />
+              <span>
+                {language === 'kn'
+                  ? 'ಆಫ್‌ಲೈನ್ ನಕ್ಷೆ ಲಭ್ಯವಿಲ್ಲ — ಸ್ಥಳೀಯ ತುರ್ತು ಪಟ್ಟಿಯಿಂದ ಆಸ್ಪತ್ರೆಗಳು ಮತ್ತು ಕರೆ ಲಿಂಕ್‌ಗಳನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ.'
+                  : language === 'hi'
+                    ? 'ऑफ़लाइन मानचित्र उपलब्ध नहीं है — स्थानीय आपातकालीन निर्देशिका से अस्पताल और कॉल लिंक दिखाए जा रहे हैं।'
+                    : 'Offline map tiles unavailable — showing ranked hospitals from the local emergency directory with direct phone links.'}
+              </span>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
             <span className="flex flex-wrap items-center gap-2">
@@ -659,8 +801,17 @@ export const HospitalsScreen: React.FC<HospitalsScreenProps> = ({
               )}
             </span>
             <span>
-              {d.sourceLabel}: {providerUsed === 'google_places' ? 'Google Places API' : 'OpenStreetMap'} ·{' '}
-              {d.foundLabel} {hospitals.length}
+              {d.sourceLabel}:{' '}
+              {providerUsed === 'google_places'
+                ? 'Google Places API'
+                : providerUsed === 'offline_directory'
+                  ? language === 'kn'
+                    ? 'ಆಫ್‌ಲೈನ್ ತುರ್ತು ಆಸ್ಪತ್ರೆ ಪಟ್ಟಿ'
+                    : language === 'hi'
+                      ? 'ऑफ़लाइन आपातकालीन निर्देशिका'
+                      : 'Offline Emergency Directory'
+                  : 'OpenStreetMap'}{' '}
+              · {d.foundLabel} {hospitals.length}
             </span>
           </div>
 

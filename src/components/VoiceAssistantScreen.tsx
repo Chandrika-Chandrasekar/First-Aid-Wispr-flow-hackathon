@@ -24,6 +24,7 @@ import { SUPPORTED_LANGUAGES } from '../data/languages';
 import { getProtocolImage } from '../data/protocolImages';
 import { getProtocolById } from '../data/protocols';
 import { UI_STRINGS } from '../data/uiStrings';
+import { EmergencyToolsPanel } from './EmergencyToolsPanel';
 import type {
   ClinicalReviewStatus,
   EmergencyClassificationResult,
@@ -359,6 +360,8 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
               </button>
             </div>
           </div>
+
+          <EmergencyToolsPanel protocolId={protocol.id} language={language} />
 
           {/* All Steps Rendered Completely in Order */}
           <div className="space-y-4">

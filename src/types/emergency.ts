@@ -111,7 +111,7 @@ export interface HospitalResult {
   phone: string | null;
   lat: number;
   lng: number;
-  source: 'google_places' | 'openstreetmap';
+  source: 'google_places' | 'openstreetmap' | 'offline_directory';
   facilityType?: 'hospital' | 'clinic';
   mapsUrl: string;
 }

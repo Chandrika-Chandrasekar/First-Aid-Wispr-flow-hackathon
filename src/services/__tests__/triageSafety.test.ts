@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import { INDIA_CITY_PRESETS } from '../../services/hospitalService';
+import { getOfflineHospitalsForCoords } from '../../data/offlineHospitals';
+import {
+  classifyEmergencyOffline,
+  detectScriptLanguage,
+  normalizeAgeGroup,
+} from '../offlineClassifier';
+import { parseVoiceCommand } from '../voice/voiceCommandParser';
+
+describe('PranaVoice Triage Safety & Negation Guards', () => {
+  it('blocks negated bleeding ("I am not bleeding") from triggering severe_bleeding', () => {
+    const res = classifyEmergencyOffline('I am not bleeding, just chest pain', 'en');
+    expect(res.extractedContext.hasSevereBleeding).toBe('no');
+    expect(res.protocolId).toBe('heart_attack');
+  });
+
+  it('routes negated-only input ("no bleeding") to unclear_emergency clarification', () => {
+    const res = classifyEmergencyOffline('There is no bleeding at all', 'en');
+    expect(res.extractedContext.hasSevereBleeding).toBe('no');
+    expect(res.protocolId).toBe('unclear_emergency');
+    expect(res.needsClarification).toBe(true);
+  });
+
+  it('preserves active bleeding when user says "won\'t stop bleeding"', () => {
+    const res = classifyEmergencyOffline("Deep cut on arm and it won't stop bleeding", 'en');
+    expect(res.protocolId).toBe('severe_bleeding');
+    expect(res.extractedContext.hasSevereBleeding).toBe('yes');
+  });
+
+  it('prioritizes cardiac_arrest_cpr over road_accidents when victim is not breathing', () => {
+    const res = classifyEmergencyOffline(
+      'Bike accident, he fell down, unconscious and not breathing normally',
+      'en',
+    );
+    expect(res.protocolId).toBe('cardiac_arrest_cpr');
+    expect(res.extractedContext.isConscious).toBe('no');
+    expect(res.extractedContext.isBreathingNormally).toBe('no');
+    expect(res.secondaryProtocolIds).toContain('road_accidents');
+  });
+
+  it('routes unconscious person who IS breathing normally to unconscious_breathing', () => {
+    const res = classifyEmergencyOffline(
+      'My father fainted and is unconscious but breathing normally',
+      'en',
+    );
+    expect(res.protocolId).toBe('unconscious_breathing');
+    expect(res.extractedContext.isConscious).toBe('no');
+    expect(res.extractedContext.isBreathingNormally).toBe('yes');
+  });
+
+  it('differentiates child/infant choking from adult choking', () => {
+    const childRes = classifyEmergencyOffline('My 2 year old baby is choking on a coin', 'en');
+    expect(childRes.protocolId).toBe('child_infant_choking');
+    expect(childRes.extractedContext.patientAgeGroup).toBe('infant');
+
+    const adultRes = classifyEmergencyOffline(
+      'Adult man is choking on food and cannot speak',
+      'en',
+    );
+    expect(adultRes.protocolId).toBe('adult_choking');
+  });
+
+  it('classifies all core emergency scenarios accurately', () => {
+    const cases: Array<[string, string]> = [
+      ['Hot boiling oil fell on hand and skin is burning', 'burns_scalds'],
+      ['Having fits and uncontrollable body shaking', 'seizures'],
+      ['Fell from stairs and severe neck and back pain, cannot move', 'spinal_injuries'],
+      ['Broken leg bone after falling, cannot move arm', 'fractures'],
+      ['Bitten by a snake on the leg', 'snakebite'],
+      ['Drank pesticide poison bottle', 'poisoning'],
+      ['Lips and face swelling and throat closing after eating peanuts', 'severe_allergic_reaction'],
+      ['Severe asthma attack, gasping for air and wheezing', 'breathing_difficulties'],
+      ['Sudden face drooping and one side arm weakness, slurred speech', 'stroke'],
+    ];
+
+    for (const [text, expected] of cases) {
+      const res = classifyEmergencyOffline(text, 'en');
+      expect(res.protocolId).toBe(expected);
+    }
+  });
+});
+
+describe('Multilingual Script, Kanglish & Hinglish Detection', () => {
+  it('detects Kannada script and classifies Kannada emergencies', () => {
+    expect(detectScriptLanguage('ರಕ್ತ ತುಂಬಾ ಬರುತ್ತಿದೆ ಸಹಾಯ ಮಾಡಿ', 'en')).toBe('kn');
+    const res = classifyEmergencyOffline('ರಕ್ತ ತುಂಬಾ ಬರುತ್ತಿದೆ', 'en');
+    expect(res.detectedLanguage).toBe('kn');
+    expect(res.protocolId).toBe('severe_bleeding');
+  });
+
+  it('detects Romanized Kannada (Kanglish) emergencies', () => {
+    expect(detectScriptLanguage('haavu kachide sahaya maadi', 'en')).toBe('kn');
+    const res = classifyEmergencyOffline('benki tagulide kai suttu hogide', 'en');
+    expect(res.detectedLanguage).toBe('kn');
+    expect(res.protocolId).toBe('burns_scalds');
+  });
+
+  it('detects Hindi Devanagari and Hinglish emergencies', () => {
+    expect(detectScriptLanguage('सांप ने काट लिया है', 'en')).toBe('hi');
+    const snakeHi = classifyEmergencyOffline('सांप ने काट लिया है', 'en');
+    expect(snakeHi.detectedLanguage).toBe('hi');
+    expect(snakeHi.protocolId).toBe('snakebite');
+
+    const bleedHinglish = classifyEmergencyOffline('khoon beh raha hai bahut zyada', 'en');
+    expect(bleedHinglish.detectedLanguage).toBe('hi');
+    expect(bleedHinglish.protocolId).toBe('severe_bleeding');
+  });
+
+  it('normalizes age group tokens across English, Kannada, and Hindi', () => {
+    expect(normalizeAgeGroup('ಶಿಶು')).toBe('infant');
+    expect(normalizeAgeGroup('बच्चा')).toBe('child');
+    expect(normalizeAgeGroup('adult')).toBe('adult');
+  });
+});
+
+describe('Hands-Free Voice Command Parser', () => {
+  it('parses navigation, speed, ambulance, and language switches across EN/KN/HI', () => {
+    expect(parseVoiceCommand('repeat that')).toBe('repeat');
+    expect(parseVoiceCommand('ಮತ್ತೆ ಹೇಳಿ')).toBe('repeat');
+    expect(parseVoiceCommand('फिर से बोलो')).toBe('repeat');
+    expect(parseVoiceCommand('speak more slowly')).toBe('speak_slower');
+    expect(parseVoiceCommand('next step')).toBe('next_step');
+    expect(parseVoiceCommand('ಮುಂದಿನ ಹಂತ')).toBe('next_step');
+    expect(parseVoiceCommand('previous step')).toBe('previous_step');
+    expect(parseVoiceCommand('call 108')).toBe('call_ambulance');
+    expect(parseVoiceCommand('find nearest hospital')).toBe('find_hospital');
+    expect(parseVoiceCommand('speak in kannada')).toBe('switch_kn');
+    expect(parseVoiceCommand('hindi mein')).toBe('switch_hi');
+    expect(parseVoiceCommand('ಹೌದು')).toBe('answer_yes');
+    expect(parseVoiceCommand('नहीं')).toBe('answer_no');
+  });
+});
+
+describe('Offline Hospital Emergency Directory', () => {
+  it('provides sorted offline emergency hospitals for all 6 Indian city presets', () => {
+    for (const preset of INDIA_CITY_PRESETS) {
+      const hospitals = getOfflineHospitalsForCoords(preset.lat, preset.lng, 'en', preset.id);
+      expect(hospitals.length).toBeGreaterThanOrEqual(3);
+      expect(hospitals[0].source).toBe('offline_directory');
+      expect(hospitals[0].mapsUrl).toContain('google.com/maps');
+      for (let i = 1; i < hospitals.length; i += 1) {
+        expect(hospitals[i].distanceKm ?? 0).toBeGreaterThanOrEqual(
+          hospitals[i - 1].distanceKm ?? 0,
+        );
+      }
+    }
+  });
+});

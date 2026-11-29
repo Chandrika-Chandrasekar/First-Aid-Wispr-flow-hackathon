@@ -10,11 +10,11 @@ import {
   where,
 } from 'firebase/firestore';
 import {
-  BOOTSTRAPPED_ADMIN_EMAIL,
   OperationType,
   auth,
   db,
   handleFirestoreError,
+  isBootstrappedAdminEmail,
 } from './firebaseClient';
 import type {
   ClinicalReviewStatus,
@@ -38,7 +38,7 @@ function makeSafeId(prefix: string): string {
 export function isCurrentUserAdmin(): boolean {
   const user = auth.currentUser;
   if (!user) return false;
-  return Boolean(user.emailVerified && user.email === BOOTSTRAPPED_ADMIN_EMAIL);
+  return Boolean(user.emailVerified && isBootstrappedAdminEmail(user.email));
 }
 
 export interface RegisterResponderInput {
