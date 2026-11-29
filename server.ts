@@ -362,11 +362,156 @@ ${JSON.stringify(entries)}`,
   return fallbackEntries;
 }
 
+function parseHostname(rawUrlOrHost: string | undefined): string | null {
+  if (!rawUrlOrHost) return null;
+  const trimmed = rawUrlOrHost.trim();
+  if (!trimmed) return null;
+  try {
+    if (trimmed.includes('://')) {
+      return new URL(trimmed).host.toLowerCase();
+    }
+    return trimmed.split(',')[0].trim().toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+function getAllowedApiHosts(req: Request): Set<string> {
+  const hosts = new Set<string>();
+  const forwardedHost = parseHostname(
+    typeof req.headers['x-forwarded-host'] === 'string'
+      ? req.headers['x-forwarded-host']
+      : undefined,
+  );
+  const directHost = parseHostname(req.headers.host);
+  const appUrlHost = parseHostname(process.env.APP_URL);
+  if (forwardedHost) hosts.add(forwardedHost);
+  if (directHost) hosts.add(directHost);
+  if (appUrlHost) hosts.add(appUrlHost);
+  return hosts;
+}
+
+function createRateLimiter(maxRequests: number, windowMs: number) {
+  const buckets = new Map<string, { count: number; resetAt: number }>();
+  const MAX_BUCKETS = 5000;
+
+  return (req: Request, res: Response, next: () => void) => {
+    const now = Date.now();
+    if (buckets.size >= MAX_BUCKETS) {
+      for (const [k, v] of buckets) {
+        if (v.resetAt <= now) buckets.delete(k);
+      }
+      if (buckets.size >= MAX_BUCKETS) {
+        const oldest = buckets.keys().next().value;
+        if (oldest) buckets.delete(oldest);
+      }
+    }
+
+    const clientIp = (req.ip || req.socket.remoteAddress || 'unknown').slice(0, 128);
+    const key = `${req.path}:${clientIp}`;
+    const current = buckets.get(key);
+
+    if (!current || current.resetAt <= now) {
+      buckets.set(key, { count: 1, resetAt: now + windowMs });
+      res.setHeader('X-RateLimit-Limit', String(maxRequests));
+      res.setHeader('X-RateLimit-Remaining', String(maxRequests - 1));
+      next();
+      return;
+    }
+
+    if (current.count >= maxRequests) {
+      const retryAfterSec = Math.max(1, Math.ceil((current.resetAt - now) / 1000));
+      res.setHeader('Retry-After', String(retryAfterSec));
+      res.status(429).json({
+        error: 'Too many requests. Please wait a moment and try again.',
+        code: 'RATE_LIMITED',
+      });
+      return;
+    }
+
+    current.count += 1;
+    res.setHeader('X-RateLimit-Limit', String(maxRequests));
+    res.setHeader('X-RateLimit-Remaining', String(Math.max(0, maxRequests - current.count)));
+    next();
+  };
+}
+
+function enforceSameOriginApi(req: Request, res: Response, next: () => void) {
+  if (req.path === '/health') {
+    next();
+    return;
+  }
+
+  const fetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+  if (fetchSite === 'cross-site') {
+    res.status(403).json({
+      error: 'Cross-site API access is not permitted.',
+      code: 'FORBIDDEN_ORIGIN',
+    });
+    return;
+  }
+
+  const allowedHosts = getAllowedApiHosts(req);
+  const originHost = parseHostname(
+    typeof req.headers.origin === 'string' ? req.headers.origin : undefined,
+  );
+  if (originHost && !allowedHosts.has(originHost)) {
+    res.status(403).json({
+      error: 'Cross-origin API access is not permitted.',
+      code: 'FORBIDDEN_ORIGIN',
+    });
+    return;
+  }
+
+  const refererHost = parseHostname(
+    typeof req.headers.referer === 'string' ? req.headers.referer : undefined,
+  );
+  if (!originHost && refererHost && !allowedHosts.has(refererHost)) {
+    res.status(403).json({
+      error: 'Cross-origin API access is not permitted.',
+      code: 'FORBIDDEN_ORIGIN',
+    });
+    return;
+  }
+
+  if (
+    req.method === 'POST' &&
+    !originHost &&
+    !refererHost &&
+    req.headers['x-requested-with'] !== 'PranaVoice'
+  ) {
+    res.status(403).json({
+      error: 'Direct unverified POST requests are not permitted.',
+      code: 'FORBIDDEN_CLIENT',
+    });
+    return;
+  }
+
+  next();
+}
+
 async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+  app.use((_req: Request, res: Response, next: () => void) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
   app.use(express.json({ limit: '8mb' }));
 
-  app.get('/api/health', (_req: Request, res: Response) => {
+  const aiRateLimiter = createRateLimiter(25, 60_000);
+  const mapsRateLimiter = createRateLimiter(40, 60_000);
+  const healthRateLimiter = createRateLimiter(60, 60_000);
+
+  app.use('/api', enforceSameOriginApi);
+  app.use('/api/ai', aiRateLimiter);
+  app.use('/api/voice', aiRateLimiter);
+  app.use('/api/location', mapsRateLimiter);
+  app.use('/api/hospitals', mapsRateLimiter);
+
+  app.get('/api/health', healthRateLimiter, (_req: Request, res: Response) => {
     const geminiConfigured = isConfiguredGeminiKey(process.env.GEMINI_API_KEY);
     const googlePlacesConfigured = isConfiguredMapsKey(process.env.GOOGLE_MAPS_API_KEY);
     res.json({
@@ -379,7 +524,10 @@ async function startServer() {
   });
 
   app.post('/api/ai/classify', async (req: Request, res: Response) => {
-    const body = req.body as { transcript?: unknown; language?: unknown };
+    const body =
+      req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+        ? (req.body as { transcript?: unknown; language?: unknown })
+        : {};
     const transcript = typeof body.transcript === 'string' ? body.transcript.trim().slice(0, 1000) : '';
     const language = body.language === 'kn' || body.language === 'hi' ? body.language : 'en';
 
@@ -572,14 +720,18 @@ ${catalogText}`;
       }
     }
 
+    console.error('Gemini classification upstream error:', lastErrorMessage);
     res.status(502).json({
-      error: lastErrorMessage,
+      error: 'Online AI classification temporarily unavailable.',
       code: 'GEMINI_UPSTREAM_ERROR',
     });
   });
 
   app.post('/api/voice/tts', async (req: Request, res: Response) => {
-    const body = req.body as { text?: unknown; language?: unknown };
+    const body =
+      req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+        ? (req.body as { text?: unknown; language?: unknown })
+        : {};
     const text = typeof body.text === 'string' ? body.text.trim().slice(0, 1200) : '';
     const language = body.language === 'kn' || body.language === 'hi' ? body.language : 'en';
 
@@ -659,15 +811,22 @@ ${catalogText}`;
       }
     }
 
-    res.status(502).json({ error: lastTtsError, code: 'GEMINI_TTS_ERROR' });
+    console.error('Gemini TTS upstream error:', lastTtsError);
+    res.status(502).json({
+      error: 'Speech synthesis service temporarily unavailable.',
+      code: 'GEMINI_TTS_ERROR',
+    });
   });
 
   app.post('/api/voice/transcribe', async (req: Request, res: Response) => {
-    const body = req.body as {
-      audioBase64?: unknown;
-      mimeType?: unknown;
-      preferredLanguage?: unknown;
-    };
+    const body =
+      req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+        ? (req.body as {
+            audioBase64?: unknown;
+            mimeType?: unknown;
+            preferredLanguage?: unknown;
+          })
+        : {};
     const audioBase64 = typeof body.audioBase64 === 'string' ? body.audioBase64.trim() : '';
     const rawMime = typeof body.mimeType === 'string' ? body.mimeType.trim() : 'audio/webm';
     const mimeType = rawMime.split(';')[0] || 'audio/webm';
@@ -836,7 +995,11 @@ Never force Kannada or Hindi speech into English words. Return an empty string "
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Audio transcription failed';
-      res.status(502).json({ error: message, code: 'GEMINI_TRANSCRIBE_ERROR' });
+      console.error('Gemini transcription upstream error:', message);
+      res.status(502).json({
+        error: 'Audio transcription service temporarily unavailable.',
+        code: 'GEMINI_TRANSCRIBE_ERROR',
+      });
     }
   });
 

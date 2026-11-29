@@ -96,6 +96,7 @@ export async function fetchNearbyHospitals(
   const res = await fetch(`/api/hospitals/nearby?${params.toString()}`, {
     headers: {
       'Accept-Language': language,
+      'X-Requested-With': 'PranaVoice',
     },
   });
   const data = (await res.json()) as NearbyHospitalsResponse & { error?: string };
@@ -116,6 +117,7 @@ export async function geocodeIndianLocation(
   const res = await fetch(`/api/location/geocode?${params.toString()}`, {
     headers: {
       'Accept-Language': language,
+      'X-Requested-With': 'PranaVoice',
     },
   });
   const data = (await res.json()) as { results?: GeocodeResult[]; error?: string };
@@ -139,6 +141,7 @@ export async function reverseGeocodeLocation(
     const res = await fetch(`/api/location/reverse?${params.toString()}`, {
       headers: {
         'Accept-Language': language,
+        'X-Requested-With': 'PranaVoice',
       },
     });
     if (!res.ok) return null;

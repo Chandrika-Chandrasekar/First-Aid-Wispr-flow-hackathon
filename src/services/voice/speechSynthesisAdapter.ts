@@ -225,7 +225,10 @@ export class HybridSpeechSynthesisAdapter implements SpeechSynthesisAdapter {
       try {
         const res = await fetch('/api/voice/tts', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'PranaVoice',
+          },
           body: JSON.stringify({ text: clean.slice(0, 1200), language }),
           signal: AbortSignal.any
             ? AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])

@@ -52,7 +52,10 @@ export async function classifyEmergency(
   try {
     const res = await fetch('/api/ai/classify', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'PranaVoice',
+      },
       body: JSON.stringify({ transcript: trimmed, language: detectedLang }),
       signal: AbortSignal.timeout(6500),
     });

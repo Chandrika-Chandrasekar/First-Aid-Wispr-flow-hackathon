@@ -231,7 +231,10 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
           const audioBase64 = await blobToBase64(recordedBlob);
           const res = await fetch('/api/voice/transcribe', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Requested-With': 'PranaVoice',
+            },
             body: JSON.stringify({
               audioBase64,
               mimeType: recordedBlob.type || 'audio/webm',
