@@ -172,21 +172,21 @@ export function detectScriptLanguage(text: string, fallback: LanguageCode): Lang
   if (/[\u0900-\u097F]/.test(text)) return 'hi';
   const lower = text.toLowerCase();
   if (
-    /\b(rakta|raktasrava|benki|suttu|usiru|usiraata|haavu|apaghata|biddu|biddidare|gaya|praajne|murchhe|madad maadi|sahaya|kannada|nanna|nanage|obbarige|obbru|avaru|avarge|tumba|thumba|baruttide|barthide|aagide|agtide|maadi|novu|tale|ede|ede novu)\b/.test(
+    /\b(rakta|raktasrava|benki|suttu|usiru|usiraata|haavu|apaghata|biddu|biddidare|gaya|praajne|murchhe|madad maadi|sahaya|kannada|nanna|nanage|obbarige|obbru|avaru|avarge|tumba|thumba|baruttide|barthide|aagide|agtide|maadi|novu|tale|ede|ede novu|appaji|thande|taayi|magu|visha|maatre|bennu|kuttige|kaalu|muridide|tiruguttide)\b/.test(
       lower,
     )
   ) {
     return 'kn';
   }
   if (
-    /\b(khoon|beh raha|beh rahi|aag|jal gaya|jal gayi|saans|saamp|behosh|gir gaya|gir gayi|chot|madad|bachao|dard|bukhar|hindi|mere|meri|mera|seene|chhati)\b/.test(
+    /\b(khoon|beh raha|beh rahi|aag|jal gaya|jal gayi|saans|saamp|behosh|gir gaya|gir gayi|chot|madad|bachao|dard|bukhar|hindi|mere|meri|mera|seene|chhati|dil ka daura|papa|mummy|pita|mata|baccha|zeher|dawa|dawai|goli|goliya|jhatke|mirgi|haddi|gala|phans|kaata|chakkar|ulti|pet mein|kya karu|kya karein|nahi aa rahi|nahi chal|bol nahi)\b/.test(
       lower,
     )
   ) {
     return 'hi';
   }
   if (
-    /\b(bleeding|blood|burn|burned|choking|accident|pain|chest|heart|stroke|drooping|breathing|breathe|unconscious|fainted|seizure|fits|shaking|snake|poison|overdose|tablets|fracture|broken|allergy|swelling|help|hospital|ambulance|english|hello|father|mother|child|baby|someone|collapsed|fell|swallowed)\b/.test(
+    /\b(bleeding|blood|burn|burned|burnt|choking|accident|pain|chest|heart|stroke|drooping|breathing|breathe|unconscious|fainted|seizure|fits|shaking|snake|poison|overdose|tablets|fracture|broken|allergy|swelling|swollen|help|hospital|ambulance|english|hello|father|mother|child|baby|someone|collapsed|fell|swallowed|neck|back|spine|leg|hand|arm|face|lips|throat|car|bike|road|bus|truck|crash|tight|tightness|sweating|jaw|balance|vision|speaking|speak|severe|heavy|hot|water|oil|fire)\b/.test(
       lower,
     )
   ) {

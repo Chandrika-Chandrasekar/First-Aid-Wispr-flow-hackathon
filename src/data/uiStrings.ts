@@ -85,7 +85,7 @@ export const UI_STRINGS: Record<LanguageCode, UIStrings> = {
     offlineLabel: 'Offline Mode · Local Protocols Active',
     offlineCapabilitiesTitle: 'Connection & Offline Boundaries',
     availableOfflineLabel:
-      'Available Offline: All 15 stored first-aid protocols, offline rule matching, saved emergency contacts.',
+      'Available Offline: All 16 stored first-aid protocols, offline rule matching, saved emergency contacts.',
     requiresInternetLabel:
       'Requires Internet: Gemini AI understanding, live hospital search, verified responder network.',
     repeatStep: 'Repeat',

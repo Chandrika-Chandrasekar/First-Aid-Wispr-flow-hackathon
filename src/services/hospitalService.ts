@@ -87,9 +87,17 @@ export async function fetchNearbyHospitals(
   radiusMeters = 5000,
   language: LanguageCode = 'en',
 ): Promise<NearbyHospitalsResponse> {
-  const res = await fetch(
-    `/api/hospitals/nearby?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&radius=${encodeURIComponent(radiusMeters)}&lang=${encodeURIComponent(language)}`,
-  );
+  const params = new URLSearchParams({
+    lat: String(lat),
+    lng: String(lng),
+    radius: String(radiusMeters),
+    lang: language,
+  });
+  const res = await fetch(`/api/hospitals/nearby?${params.toString()}`, {
+    headers: {
+      'Accept-Language': language,
+    },
+  });
   const data = (await res.json()) as NearbyHospitalsResponse & { error?: string };
   if (!res.ok) {
     throw new Error(data.error || 'Failed to fetch nearby hospitals.');
@@ -101,9 +109,15 @@ export async function geocodeIndianLocation(
   query: string,
   language: LanguageCode = 'en',
 ): Promise<GeocodeResult[]> {
-  const res = await fetch(
-    `/api/location/geocode?q=${encodeURIComponent(query)}&lang=${encodeURIComponent(language)}`,
-  );
+  const params = new URLSearchParams({
+    q: query,
+    lang: language,
+  });
+  const res = await fetch(`/api/location/geocode?${params.toString()}`, {
+    headers: {
+      'Accept-Language': language,
+    },
+  });
   const data = (await res.json()) as { results?: GeocodeResult[]; error?: string };
   if (!res.ok) {
     throw new Error(data.error || 'Failed to look up location.');
@@ -117,9 +131,16 @@ export async function reverseGeocodeLocation(
   language: LanguageCode = 'en',
 ): Promise<string | null> {
   try {
-    const res = await fetch(
-      `/api/location/reverse?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&lang=${encodeURIComponent(language)}`,
-    );
+    const params = new URLSearchParams({
+      lat: String(lat),
+      lng: String(lng),
+      lang: language,
+    });
+    const res = await fetch(`/api/location/reverse?${params.toString()}`, {
+      headers: {
+        'Accept-Language': language,
+      },
+    });
     if (!res.ok) return null;
     const data = (await res.json()) as { label?: string | null };
     return data.label || null;

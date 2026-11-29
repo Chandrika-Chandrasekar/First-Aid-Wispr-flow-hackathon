@@ -37,6 +37,7 @@ import {
   subscribeTestEmergencyRequests,
   subscribeVerifiedResponders,
 } from './services/responderService';
+import { detectScriptLanguage } from './services/offlineClassifier';
 import { classifyEmergency } from './services/triageService';
 import { speechRecognitionAdapter } from './services/voice/speechRecognitionAdapter';
 import { speechSynthesisAdapter } from './services/voice/speechSynthesisAdapter';
@@ -353,9 +354,9 @@ export default function App() {
       return;
     }
 
-    const effectiveInputLang = hintedLanguage || language;
-    if (hintedLanguage && hintedLanguage !== language) {
-      setLanguage(hintedLanguage);
+    const instantDetectedLang = hintedLanguage || detectScriptLanguage(clean, language);
+    if (instantDetectedLang !== language) {
+      setLanguage(instantDetectedLang);
     }
 
     setRecognizedText(clean);
@@ -366,17 +367,22 @@ export default function App() {
     try {
       const { result, fallbackNotice: notice } = await classifyEmergency(
         clean,
-        effectiveInputLang,
+        instantDetectedLang,
         isOnline,
       );
 
-      // Update entire dashboard language when Kannada / Hindi / English is detected.
-      // If spoken audio transcription already detected Kannada or Hindi, preserve it
-      // even if classifier returns a generic fallback with 'en'.
+      // Update entire dashboard language immediately to the language detected by classification / speech.
+      // Preserve explicit Kannada/Hindi audio hint when transcript was romanized without English-only clues.
+      const hasExplicitEnglishMedicalWords =
+        /\b(bleeding|blood|burn|burned|choking|accident|chest|heart|stroke|breathing|breathe|unconscious|fainted|seizure|fits|snake|poison|overdose|fracture|broken|allergy|swelling|collapsed)\b/i.test(
+          clean,
+        );
       const activeLang: LanguageCode =
-        (hintedLanguage === 'kn' || hintedLanguage === 'hi') && result.detectedLanguage === 'en'
+        (hintedLanguage === 'kn' || hintedLanguage === 'hi') &&
+        result.detectedLanguage === 'en' &&
+        !hasExplicitEnglishMedicalWords
           ? hintedLanguage
-          : result.detectedLanguage || effectiveInputLang;
+          : result.detectedLanguage || instantDetectedLang;
 
       setLanguage(activeLang);
       setClassification({
@@ -438,11 +444,12 @@ export default function App() {
     const cmd = parseVoiceCommand(transcript);
     const protocol = getProtocolById(protocolId);
 
-    // Switch entire dashboard immediately if another language was detected in speech
+    // Switch entire dashboard immediately if another language was detected in speech or script
+    const inferredLang = detectedLanguage || detectScriptLanguage(transcript, language);
     let targetLang = language;
-    if (detectedLanguage && detectedLanguage !== language) {
-      targetLang = detectedLanguage;
-      setLanguage(detectedLanguage);
+    if (inferredLang !== language) {
+      targetLang = inferredLang;
+      setLanguage(inferredLang);
     }
 
     switch (cmd) {
@@ -525,7 +532,7 @@ export default function App() {
         return;
       }
       default:
-        await handleAnalyzeEmergency(transcript, targetLang, true);
+        await handleAnalyzeEmergency(transcript, detectedLanguage || targetLang, true);
     }
   };
 
@@ -539,7 +546,14 @@ export default function App() {
     void speechRecognitionAdapter.start(
       language,
       {
-        onInterimResult: (text) => setInterimTranscript(text),
+        onInterimResult: (text) => {
+          setInterimTranscript(text);
+          if (/[\u0C80-\u0CFF]/.test(text) && language !== 'kn') {
+            setLanguage('kn');
+          } else if (/[\u0900-\u097F]/.test(text) && language !== 'hi') {
+            setLanguage('hi');
+          }
+        },
         onFinalResult: (finalText, detectedLang) => {
           setInterimTranscript('');
           if (mode === 'voice') {

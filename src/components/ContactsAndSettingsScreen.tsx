@@ -340,20 +340,46 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </ul>
           </div>
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1 sm:col-span-2">
-            <p className="font-bold text-slate-900">Optional Cloud API Keys</p>
+            <p className="font-bold text-slate-900">
+              {language === 'kn'
+                ? 'ಐಚ್ಛಿಕ ಕ್ಲೌಡ್ API ಕೀಗಳು'
+                : language === 'hi'
+                  ? 'वैकल्पिक क्लाउड API कुंजियाँ'
+                  : 'Optional Cloud API Keys'}
+            </p>
             <p className="text-slate-700">
               GEMINI_API_KEY:{' '}
               {geminiConfigured === true
-                ? 'Configured'
+                ? language === 'kn'
+                  ? 'ಸಿದ್ಧವಾಗಿದೆ'
+                  : language === 'hi'
+                    ? 'कॉन्फ़िगर किया गया'
+                    : 'Configured'
                 : geminiConfigured === false
-                  ? 'Key not set (using local first-aid rules & device speech)'
-                  : 'Checking server status...'}
+                  ? language === 'kn'
+                    ? 'ಕೀ ಸೆಟ್ ಆಗಿಲ್ಲ (ಸ್ಥಳೀಯ ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ನಿಯಮಗಳು ಮತ್ತು ಸಾಧನದ ಧ್ವನಿ ಸಕ್ರಿಯವಾಗಿವೆ)'
+                    : language === 'hi'
+                      ? 'कुंजी सेट नहीं है (स्थानीय प्राथमिक चिकित्सा नियम और डिवाइस वॉइस सक्रिय हैं)'
+                      : 'Key not set (using local first-aid rules & device speech)'
+                  : language === 'kn'
+                    ? 'ಸರ್ವರ್ ಸ್ಥಿತಿ ಪರಿಶೀಲಿಸುತ್ತಿದೆ…'
+                    : language === 'hi'
+                      ? 'सर्वर स्थिति जाँची जा रही है…'
+                      : 'Checking server status...'}
             </p>
             <p className="text-slate-700">
               GOOGLE_MAPS_API_KEY:{' '}
               {googlePlacesConfigured
-                ? 'Configured'
-                : 'Key not set (using OpenStreetMap hospital directory)'}
+                ? language === 'kn'
+                  ? 'ಸಿದ್ಧವಾಗಿದೆ'
+                  : language === 'hi'
+                    ? 'कॉन्फ़िगर किया गया'
+                    : 'Configured'
+                : language === 'kn'
+                  ? 'ಕೀ ಸೆಟ್ ಆಗಿಲ್ಲ (OpenStreetMap ಆಸ್ಪತ್ರೆ ಪಟ್ಟಿ ಬಳಸಲಾಗುತ್ತಿದೆ)'
+                  : language === 'hi'
+                    ? 'कुंजी सेट नहीं है (OpenStreetMap अस्पताल निर्देशिका सक्रिय है)'
+                    : 'Key not set (using OpenStreetMap hospital directory)'}
             </p>
           </div>
         </div>

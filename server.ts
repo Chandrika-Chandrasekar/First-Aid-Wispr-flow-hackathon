@@ -191,6 +191,66 @@ function getGeminiClient(apiVersion?: string): GoogleGenAI | null {
   });
 }
 
+function parseRequestedLanguage(req: Request): 'en' | 'kn' | 'hi' {
+  const raw = String(req.query.lang ?? req.query.language ?? '').trim().toLowerCase();
+  if (raw === 'kn' || raw.startsWith('kn-')) return 'kn';
+  if (raw === 'hi' || raw.startsWith('hi-')) return 'hi';
+  if (raw === 'en' || raw.startsWith('en-')) return 'en';
+  const acceptLang = String(req.headers['accept-language'] ?? '').toLowerCase();
+  if (acceptLang.startsWith('kn')) return 'kn';
+  if (acceptLang.startsWith('hi')) return 'hi';
+  return 'en';
+}
+
+function applyOfflinePlaceFallback(
+  text: string,
+  lang: 'kn' | 'hi',
+): string {
+  if (!text) return text;
+  if (lang === 'kn') {
+    return text
+      .replace(/\bCoordinates:/gi, 'ನಿರ್ದೇಶಾಂಕಗಳು:')
+      .replace(/\bSuper\s+Speciality\s+Hospital\b/gi, 'ಸೂಪರ್ ಸ್ಪೆಷಾಲಿಟಿ ಆಸ್ಪತ್ರೆ')
+      .replace(/\bMulti\s*Speciality\s+Hospital\b/gi, 'ಮಲ್ಟಿಸ್ಪೆಷಾಲಿಟಿ ಆಸ್ಪತ್ರೆ')
+      .replace(/\bGeneral\s+Hospital\b/gi, 'ಸಾಮಾನ್ಯ ಆಸ್ಪತ್ರೆ')
+      .replace(/\bGovernment\s+Hospital\b/gi, 'ಸರ್ಕಾರಿ ಆಸ್ಪತ್ರೆ')
+      .replace(/\bMedical\s+College\b/gi, 'ವೈದ್ಯಕೀಯ ಕಾಲೇಜು')
+      .replace(/\bMedical\s+Cent(?:er|re)\b/gi, 'ವೈದ್ಯಕೀಯ ಕೇಂದ್ರ')
+      .replace(/\bNursing\s+Home\b/gi, 'ನರ್ಸಿಂಗ್ ಹೋಮ್')
+      .replace(/\bEye\s+Hospital\b/gi, 'ಕಣ್ಣಿನ ಆಸ್ಪತ್ರೆ')
+      .replace(/\bHospital\b/gi, 'ಆಸ್ಪತ್ರೆ')
+      .replace(/\bClinic\b/gi, 'ಚಿಕಿತ್ಸಾಲಯ')
+      .replace(/\bMain\s+Road\b/gi, 'ಮುಖ್ಯ ರಸ್ತೆ')
+      .replace(/\bCross\s+Road\b/gi, 'ಕ್ರಾಸ್ ರಸ್ತೆ')
+      .replace(/\bRoad\b/gi, 'ರಸ್ತೆ')
+      .replace(/\bNagar\b/gi, 'ನಗರ')
+      .replace(/\bBengaluru\b|\bBangalore\b/gi, 'ಬೆಂಗಳೂರು')
+      .replace(/\bMysuru\b|\bMysore\b/gi, 'ಮೈಸೂರು')
+      .replace(/\bKarnataka\b/gi, 'ಕರ್ನಾಟಕ')
+      .replace(/\bIndia\b/gi, 'ಭಾರತ');
+  }
+  return text
+    .replace(/\bCoordinates:/gi, 'निर्देशांक:')
+    .replace(/\bSuper\s+Speciality\s+Hospital\b/gi, 'सुपर स्पेशलिटी अस्पताल')
+    .replace(/\bMulti\s*Speciality\s+Hospital\b/gi, 'मल्टीस्पेशलिटी अस्पताल')
+    .replace(/\bGeneral\s+Hospital\b/gi, 'सामान्य अस्पताल')
+    .replace(/\bGovernment\s+Hospital\b/gi, 'सरकारी अस्पताल')
+    .replace(/\bMedical\s+College\b/gi, 'मेडिकल कॉलेज')
+    .replace(/\bMedical\s+Cent(?:er|re)\b/gi, 'मेडिकल सेंटर')
+    .replace(/\bNursing\s+Home\b/gi, 'नर्सिंग होम')
+    .replace(/\bEye\s+Hospital\b/gi, 'नेत्र अस्पताल')
+    .replace(/\bHospital\b/gi, 'अस्पताल')
+    .replace(/\bClinic\b/gi, 'क्लिनिक')
+    .replace(/\bMain\s+Road\b/gi, 'मुख्य मार्ग')
+    .replace(/\bCross\s+Road\b/gi, 'क्रॉस रोड')
+    .replace(/\bRoad\b/gi, 'रोड')
+    .replace(/\bNagar\b/gi, 'नगर')
+    .replace(/\bBengaluru\b|\bBangalore\b/gi, 'बेंगलुरु')
+    .replace(/\bMysuru\b|\bMysore\b/gi, 'मैसूरु')
+    .replace(/\bKarnataka\b/gi, 'कर्नाटक')
+    .replace(/\bIndia\b/gi, 'भारत');
+}
+
 const PLACE_LOCALIZATION_CACHE = new Map<string, Array<{ name: string; address: string }>>();
 
 async function localizePlaceEntries(
@@ -200,10 +260,11 @@ async function localizePlaceEntries(
   if (lang === 'en' || entries.length === 0) return entries;
 
   const targetRegex = lang === 'kn' ? /[\u0C80-\u0CFF]/ : /[\u0900-\u097F]/;
+  const hasLatinWords = (s: string) => /[A-Za-z]{2,}/.test(s);
   const allAlreadyLocalized = entries.every(
     (e) =>
-      (!e.name || targetRegex.test(e.name)) &&
-      (!e.address || e.address.startsWith('Coordinates:') || targetRegex.test(e.address)),
+      (!e.name || (targetRegex.test(e.name) && !hasLatinWords(e.name))) &&
+      (!e.address || (targetRegex.test(e.address) && !hasLatinWords(e.address))),
   );
   if (allAlreadyLocalized) return entries;
 
@@ -211,8 +272,13 @@ async function localizePlaceEntries(
   const cached = PLACE_LOCALIZATION_CACHE.get(cacheKey);
   if (cached && cached.length === entries.length) return cached;
 
+  const fallbackEntries = entries.map((e) => ({
+    name: applyOfflinePlaceFallback(e.name, lang),
+    address: applyOfflinePlaceFallback(e.address, lang),
+  }));
+
   const ai = getGeminiClient();
-  if (!ai) return entries;
+  if (!ai) return fallbackEntries;
 
   const langName = lang === 'kn' ? 'Kannada (ಕನ್ನಡ)' : 'Hindi (हिन्दी)';
   const models = ['gemini-3.1-flash-lite', 'gemini-4-hydrogen'] as const;
@@ -221,12 +287,13 @@ async function localizePlaceEntries(
     try {
       const response = await ai.models.generateContent({
         model: modelName,
-        contents: `Convert these Indian place/hospital names and street addresses into natural ${langName} script so local residents can read them easily.
+        contents: `Convert these Indian hospital/clinic names and street addresses into natural ${langName} script so local residents can read them easily.
 Rules:
 - Keep output array the EXACT same length (${entries.length}) and order as the input array.
-- Transliterate proper names phonetically into ${langName} script (e.g., Apollo -> ಅಪೋಲೋ / अपोलो, St. Martha's -> ಸೇಂಟ್ ಮಾರ್ಥಾಸ್ / सेंट मार्थाज़, Bengaluru -> ಬೆಂಗಳೂರು / बेंगलुरु).
-- Translate generic place/address terms naturally (e.g., Hospital -> ಆಸ್ಪತ್ರೆ / अस्पताल, Clinic -> ಚಿಕಿತ್ಸಾಲಯ / क्लिनिक, Road -> ರಸ್ತೆ / रोड, Main -> ಮುಖ್ಯ ರಸ್ತೆ / मेन, Nagar -> ನಗರ / नगर, India -> ಭಾರತ / भारत).
-- Preserve digits, pin codes, and coordinates unchanged.
+- Transliterate proper names phonetically into ${langName} script (e.g., Apollo -> ಅಪೋಲೋ / अपोलो, St. Martha's -> ಸೇಂಟ್ ಮಾರ್ಥಾಸ್ / सेंट मार्थाज़, Sreeniwasa -> ಶ್ರೀನಿವಾಸ / श्रीनिवासा, Bengaluru -> ಬೆಂಗಳೂರು / बेंगलुरु).
+- NEVER change the meaning of medical facility words: "Hospital" MUST become "ಆಸ್ಪತ್ರೆ" (Kannada) or "अस्पताल" (Hindi); "Clinic" MUST become "ಚಿಕಿತ್ಸಾಲಯ" or "ಕ್ಲಿನಿಕ್" (Kannada) or "क्लिनिक" (Hindi); "Nursing Home" MUST become "ನರ್ಸಿಂಗ್ ಹೋಮ್" (Kannada) or "नर्सिंग होम" (Hindi). Never output "ದೇವಸ್ಥಾನ" or "मंदिर".
+- Translate generic address terms naturally (Road -> ರಸ್ತೆ / रोड, Main Road -> ಮುಖ್ಯ ರಸ್ತೆ / मुख्य मार्ग, Cross -> ಕ್ರಾಸ್ / क्रॉस, Nagar -> ನಗರ / नगर, Coordinates: -> ನಿರ್ದೇಶಾಂಕಗಳು: / निर्देशांक:, India -> ಭಾರತ / भारत).
+- Preserve digits and pin codes unchanged.
 
 Input JSON:
 ${JSON.stringify(entries)}`,
@@ -253,13 +320,23 @@ ${JSON.stringify(entries)}`,
         .trim();
       const parsed = JSON.parse(raw) as Array<{ name?: string; address?: string }>;
       if (Array.isArray(parsed) && parsed.length === entries.length) {
-        const result = entries.map((orig, i) => ({
-          name: typeof parsed[i]?.name === 'string' && parsed[i].name!.trim() ? parsed[i].name!.trim() : orig.name,
-          address:
-            typeof parsed[i]?.address === 'string' && parsed[i].address!.trim()
-              ? parsed[i].address!.trim()
-              : orig.address,
-        }));
+        const result = entries.map((orig, i) => {
+          const nextName =
+            typeof parsed[i]?.name === 'string' && parsed[i].name!.trim()
+              ? parsed[i].name!.trim()
+              : fallbackEntries[i].name;
+          const safeName =
+            /\bhospital\b/i.test(orig.name) && /(ದೇವಸ್ಥಾನ|मंदिर)/.test(nextName)
+              ? fallbackEntries[i].name
+              : nextName;
+          return {
+            name: safeName,
+            address:
+              typeof parsed[i]?.address === 'string' && parsed[i].address!.trim()
+                ? parsed[i].address!.trim()
+                : fallbackEntries[i].address,
+          };
+        });
         if (PLACE_LOCALIZATION_CACHE.size >= 50) {
           const oldest = PLACE_LOCALIZATION_CACHE.keys().next().value;
           if (oldest) PLACE_LOCALIZATION_CACHE.delete(oldest);
@@ -272,7 +349,7 @@ ${JSON.stringify(entries)}`,
     }
   }
 
-  return entries;
+  return fallbackEntries;
 }
 
 async function startServer() {
@@ -755,8 +832,7 @@ Never force Kannada or Hindi speech into English words. Return an empty string "
 
   app.get('/api/location/geocode', async (req: Request, res: Response) => {
     const query = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 160) : '';
-    const lang: 'en' | 'kn' | 'hi' =
-      req.query.lang === 'kn' || req.query.lang === 'hi' ? req.query.lang : 'en';
+    const lang = parseRequestedLanguage(req);
     if (!query) {
       res.status(400).json({ error: 'Location search query is required.' });
       return;
@@ -845,8 +921,7 @@ Never force Kannada or Hindi speech into English words. Return an empty string "
   app.get('/api/location/reverse', async (req: Request, res: Response) => {
     const lat = Number.parseFloat(String(req.query.lat ?? ''));
     const lng = Number.parseFloat(String(req.query.lng ?? ''));
-    const lang: 'en' | 'kn' | 'hi' =
-      req.query.lang === 'kn' || req.query.lang === 'hi' ? req.query.lang : 'en';
+    const lang = parseRequestedLanguage(req);
 
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
       res.status(400).json({ error: 'Valid coordinates are required.' });
@@ -908,8 +983,7 @@ Never force Kannada or Hindi speech into English words. Return an empty string "
   app.get('/api/hospitals/nearby', async (req: Request, res: Response) => {
     const lat = Number.parseFloat(String(req.query.lat ?? ''));
     const lng = Number.parseFloat(String(req.query.lng ?? ''));
-    const lang: 'en' | 'kn' | 'hi' =
-      req.query.lang === 'kn' || req.query.lang === 'hi' ? req.query.lang : 'en';
+    const lang = parseRequestedLanguage(req);
     const requestedRadius = Number.parseInt(String(req.query.radius ?? '5000'), 10);
     const radiusMeters = Number.isFinite(requestedRadius)
       ? Math.min(Math.max(requestedRadius, 1000), 25000)
@@ -1372,12 +1446,13 @@ out center 200;`;
           const pLng = Number.parseFloat(item.lon);
           if (!Number.isFinite(pLat) || !Number.isFinite(pLng)) return null;
 
-          const explicitName = item.name?.trim() || '';
-          const fallbackLead = item.display_name.split(',')[0]?.trim() || '';
-          const rawName = explicitName || (fallbackLead ? `Hospital (${fallbackLead})` : '');
-          if (!rawName || isExcludedFacilityName(rawName)) return null;
-
           const tags = item.extratags || {};
+          const localizedTagName = lang !== 'en' ? tags[`name:${lang}`]?.trim() : '';
+          const explicitName = localizedTagName || item.name?.trim() || '';
+          const fallbackLead = item.display_name.split(',')[0]?.trim() || '';
+          const hospitalWord = lang === 'kn' ? 'ಆಸ್ಪತ್ರೆ' : lang === 'hi' ? 'अस्पताल' : 'Hospital';
+          const rawName = explicitName || (fallbackLead ? `${hospitalWord} (${fallbackLead})` : '');
+          if (!rawName || isExcludedFacilityName(rawName)) return null;
           const itemClass = item.class?.toLowerCase();
           const itemType = item.type?.toLowerCase();
           const isMedicalTag =

@@ -20,14 +20,15 @@ export async function classifyEmergency(
 
   // Always compute deterministic offline rules first (instantaneous, zero delay, enforces negation safety)
   const offlineResult = classifyEmergencyOffline(trimmed, language);
+  const detectedLang = offlineResult.detectedLanguage;
 
   if (!isOnline) {
     return {
       result: offlineResult,
       fallbackNotice:
-        language === 'kn'
+        detectedLang === 'kn'
           ? 'ಆಫ್‌ಲೈನ್ ಮೋಡ್: ಸ್ಥಳೀಯ ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ನಿಯಮಗಳಿಂದ ಗುರುತಿಸಲಾಗಿದೆ.'
-          : language === 'hi'
+          : detectedLang === 'hi'
             ? 'ऑफ़लाइन मोड: स्थानीय प्राथमिक चिकित्सा नियमों से पहचाना गया।'
             : 'Offline mode: Matched using local first-aid rules.',
     };
@@ -37,28 +38,39 @@ export async function classifyEmergency(
     const res = await fetch('/api/ai/classify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ transcript: trimmed, language }),
+      body: JSON.stringify({ transcript: trimmed, language: detectedLang }),
       signal: AbortSignal.timeout(6500),
     });
 
     if (!res.ok) {
       const errData = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
       const keyNotSetNotice =
-        language === 'kn'
+        detectedLang === 'kn'
           ? 'Gemini API ಕೀ ಸೆಟ್ ಆಗಿಲ್ಲ — ಸ್ಥಳೀಯ ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ನಿಯಮಗಳಿಂದ ಗುರುತಿಸಲಾಗಿದೆ.'
-          : language === 'hi'
+          : detectedLang === 'hi'
             ? 'Gemini API कुंजी सेट नहीं है — स्थानीय प्राथमिक चिकित्सा नियमों से पहचाना गया।'
             : 'Gemini API key not set — matched using local first-aid rules.';
+      const unavailableNotice =
+        detectedLang === 'kn'
+          ? 'ಆನ್‌ಲೈನ್ AI ಲಭ್ಯವಿರಲಿಲ್ಲ — ಸ್ಥಳೀಯ ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ನಿಯಮಗಳಿಂದ ಗುರುತಿಸಲಾಗಿದೆ.'
+          : detectedLang === 'hi'
+            ? 'ऑनलाइन AI उपलब्ध नहीं था — स्थानीय प्राथमिक चिकित्सा नियमों से पहचाना गया।'
+            : 'Online AI classification was unavailable; used local rule matching instead.';
       return {
         result: offlineResult,
         fallbackNotice:
-          errData.code === 'GEMINI_NOT_CONFIGURED'
-            ? keyNotSetNotice
-            : 'Online AI classification was unavailable; used local rule matching instead.',
+          errData.code === 'GEMINI_NOT_CONFIGURED' ? keyNotSetNotice : unavailableNotice,
       };
     }
 
     const data = (await res.json()) as Omit<EmergencyClassificationResult, 'safetyNote'>;
+    const hasKannadaScript = /[\u0C80-\u0CFF]/.test(trimmed);
+    const hasDevanagariScript = /[\u0900-\u097F]/.test(trimmed);
+    const resolvedDetectedLanguage: LanguageCode = hasKannadaScript
+      ? 'kn'
+      : hasDevanagariScript
+        ? 'hi'
+        : data.detectedLanguage || detectedLang;
 
     // Negation safety guard: never allow negated bleeding ("I am not bleeding") to select severe_bleeding
     if (
@@ -68,7 +80,7 @@ export async function classifyEmergency(
       return {
         result: {
           ...offlineResult,
-          detectedLanguage: data.detectedLanguage || offlineResult.detectedLanguage,
+          detectedLanguage: resolvedDetectedLanguage,
         },
       };
     }
@@ -91,15 +103,21 @@ export async function classifyEmergency(
     return {
       result: {
         ...data,
+        detectedLanguage: resolvedDetectedLanguage,
         ...(mergedSecondary.length > 0 ? { secondaryProtocolIds: mergedSecondary } : {}),
         source: 'gemini',
-        safetyNote: safetyNoteMap[data.detectedLanguage || language],
+        safetyNote: safetyNoteMap[resolvedDetectedLanguage],
       },
     };
   } catch {
     return {
       result: offlineResult,
-      fallbackNotice: 'Connection timed out; used local rule matching instead.',
+      fallbackNotice:
+        detectedLang === 'kn'
+          ? 'ಸಂಪರ್ಕ ಸಮಯ ಮೀರಿದೆ — ಸ್ಥಳೀಯ ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ನಿಯಮಗಳಿಂದ ಗುರುತಿಸಲಾಗಿದೆ.'
+          : detectedLang === 'hi'
+            ? 'कनेक्शन का समय समाप्त — स्थानीय प्राथमिक चिकित्सा नियमों से पहचाना गया।'
+            : 'Connection timed out; used local rule matching instead.',
     };
   }
 }

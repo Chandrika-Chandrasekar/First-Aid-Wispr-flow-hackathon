@@ -75,6 +75,7 @@ export const HospitalsScreen: React.FC<HospitalsScreenProps> = ({
 
   const watchIdRef = useRef<number | null>(null);
   const lastLiveFixRef = useRef<{ lat: number; lng: number; accuracy: number } | null>(null);
+  const lastFetchKeyRef = useRef<string | null>(null);
   const userStoppedRef = useRef(false);
   const languageRef = useRef(language);
   const radiusRef = useRef(radiusMeters);
@@ -117,6 +118,8 @@ export const HospitalsScreen: React.FC<HospitalsScreenProps> = ({
       targetRadius: number,
       source?: ActiveLocationSource,
     ) => {
+      const fetchKey = `${lat.toFixed(5)}:${lng.toFixed(5)}:${targetRadius}:${targetLang}`;
+      lastFetchKeyRef.current = fetchKey;
       setCoords({ lat, lng, label });
       setSelectedHospitalId(null);
       if (source) setActiveSource(source);
@@ -265,6 +268,9 @@ export const HospitalsScreen: React.FC<HospitalsScreenProps> = ({
   // Re-fetch and localize active place label & hospital names when language or radius changes
   useEffect(() => {
     if (!activeSource || !isOnline) return;
+    const desiredKey = `${activeSource.lat.toFixed(5)}:${activeSource.lng.toFixed(5)}:${radiusMeters}:${language}`;
+    if (lastFetchKeyRef.current === desiredKey) return;
+    lastFetchKeyRef.current = desiredKey;
     let cancelled = false;
 
     const refreshInLanguageOrRadius = async () => {
