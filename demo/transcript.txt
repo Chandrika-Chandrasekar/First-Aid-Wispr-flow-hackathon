@@ -1,35 +1,38 @@
-[00:00 - 00:06] 1. Voice-First Home Screen
-Welcome to PranaVoice, a voice-first multilingual emergency first-aid companion for India. It opens straight to the main screen with zero login wall and runs even without API keys.
+[00:00 - 00:08] Title — PranaVoice Overview
+Welcome to PranaVoice, a voice-first multilingual emergency first-aid companion built for India’s golden hour.
 
-[00:06 - 00:11] 2. Deterministic Emergency Triage
-Users can speak or type what happened. Without a Gemini key, local deterministic rules instantly match the Severe Bleeding protocol.
+[00:08 - 00:18] Implemented — Zero-Login Voice-First Home
+It opens straight to a large voice trigger with zero login wall, and runs locally with Docker Compose even without API keys.
 
-[00:11 - 00:18] 2. Guided Steps & Safety Warnings
-Each protocol shows step-by-step exact actions, precautions, and clear What NOT to do safety warnings.
+[00:18 - 00:32] Concept 1 — Safety-First Hybrid AI & Negation Rules
+Concept one: safety-first triage. When told the patient is not bleeding but has chest pain, negation rules skip bleeding and match Heart Attack—AI never invents medical steps.
 
-[00:18 - 00:23] 3. Kannada Language Support
-With one tap or voice command, the entire interface and every medical step switches to Kannada.
+[00:32 - 00:43] Concept 1 — Structured Protocol & What NOT to Do
+Each protocol displays calm spoken instructions, exact step-by-step actions, precautions, and highlighted What NOT to do safety warnings.
 
-[00:23 - 00:28] 3. Hindi Language Support
-And switches seamlessly into Hindi, keeping native scripts intact without ever substituting English.
+[00:43 - 00:58] Concept 2 — Native Kannada, Hindi & Non-Substitution
+Concept two: true multilingual support across English, Kannada, and Hindi—keeping native scripts intact and never substituting English speech silently.
 
-[00:28 - 00:34] 4. Safety Triage Branching
-Follow-up triage questions adapt safely: answering No to normal breathing immediately branches into Cardiac Arrest and CPR guidance.
+[00:58 - 01:13] Concept 3 — Triage Branching & 112 / 108 Dialer Modal
+Concept three: dynamic safety branching. Answering No to normal breathing jumps straight to CPR, while 112 and 108 calls always require explicit confirmation.
 
-[00:34 - 00:37] 4. 112 / 108 Dialer Confirmation
-Emergency 112 and 108 calling always shows an explicit confirmation modal before opening the device dialer.
+[01:13 - 01:28] Concept 4 — Resilient OpenStreetMap Hospital Fallback
+Concept four: resilient hospital discovery. Without a Google Maps key, PranaVoice automatically uses OpenStreetMap to map and rank real nearby hospitals.
 
-[00:37 - 00:42] 5. OpenStreetMap Hospital Fallback
-Nearby Hospitals works even without a Google Maps key by automatically falling back to OpenStreetMap.
+[01:28 - 01:41] Concept 5 — Offline PWA Guides & Local Contacts
+Concept five: offline PWA readiness. All 16 first-aid guides, Indian national helplines, and personal contacts stay cached on the device without internet.
 
-[00:42 - 00:48] 5. Interactive Map & Ranked Hospitals
-Interactive map pins and ranked hospital cards show distances, phone numbers, and Google Maps directions.
+[01:41 - 01:49] Concept 6a — Verified Responders & Transparent Diagnostics
+Verified Responders coordinate credentialed volunteers, while Settings transparently report voice readiness and API key status.
 
-[00:48 - 00:52] 6. Offline First-Aid Guides
-All 16 first-aid protocols are cached offline via PWA support for zero-connectivity emergencies.
+[01:49 - 01:57] Concept 6b — Privacy Isolation & Zero-Key Architecture
+Concept six: Firestore isolates responder phone PII into private subcollections, tracks clinical review status, and runs via a single Docker Compose command.
 
-[00:52 - 00:56] 6. Helplines & Local Contacts
-National Indian helplines and personal emergency contacts are stored locally on the user’s device.
+[01:57 - 02:11] Future Vision Part 1 — Regional Languages & Live ER Telemetry
+Aiming for the future: first, scaling our modular registry to Tamil, Telugu, Malayalam, Bengali, and Marathi alongside formal Red Cross review and live hospital ER bed feeds.
 
-[00:56 - 01:04] 7. Diagnostics & Docker Compose Ready
-Settings transparently report voice diagnostics and key-not-set status, while PranaVoice runs out of the box with Docker Compose.
+[02:11 - 02:23] Future Vision Part 2 — Edge Offline Speech & Live Dispatch
+Second, bringing on-device Indic speech models to rural dead zones, real-time hands-free CPR pacing, and instant SMS or push dispatch to verified nearby responders.
+
+[02:23 - 02:30] Closing — Every Second Matters
+PranaVoice: calm, structured, multilingual emergency guidance when every second matters. Run it anywhere with docker compose up.

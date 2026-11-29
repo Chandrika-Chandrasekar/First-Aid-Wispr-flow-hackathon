@@ -369,6 +369,7 @@ export default function App() {
         clean,
         instantDetectedLang,
         isOnline,
+        geminiConfigured,
       );
 
       // Update entire dashboard language immediately to the language detected by classification / speech.

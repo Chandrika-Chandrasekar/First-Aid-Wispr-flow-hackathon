@@ -1,55 +1,59 @@
-# PranaVoice Demo Video — Transcription & Voiceover Script
+# PranaVoice 150-Second Demo Video — Transcription & Voiceover Script
 
-Total duration: ~64 seconds (1280×720 @ 30fps, silent video ready for your voiceover audio).
+Total duration: **150 seconds (02:30)** at `1280×720 @ 30fps`, silent video ready for your voiceover recording.
 
 ## Files in `demo/`
-- `pranavoice-demo.mp4` — Main demo video with burned-in transcription subtitles (no audio track).
-- `pranavoice-demo-raw.mp4` — Clean demo video without burned-in subtitles (if you prefer adding captions in your editor).
-- `transcript.srt` — Standard SubRip subtitle file.
-- `transcript.vtt` — WebVTT subtitle file.
-- `voiceover-script.md` — Timestamped narration script below.
+- `pranavoice-demo.mp4` — 150-second demo video with high-contrast burned-in captions (no audio track).
+- `pranavoice-demo-raw.mp4` — Clean 150-second demo video without burned-in captions.
+- `transcript.srt` — SubRip subtitle file synced to the 150-second timeline.
+- `transcript.vtt` — WebVTT subtitle file synced to the 150-second timeline.
+- `transcript.txt` — Plain-text timestamped transcript.
+- `voiceover-script.md` — Narration guide below covering implemented concepts + future roadmap.
 
-## Timestamped Voiceover Transcription
+## Timestamped Voiceover Script (00:00 – 02:30)
 
-### 1. Voice-First Home Screen (00:00 – 00:06)
-> "Welcome to PranaVoice, a voice-first multilingual emergency first-aid companion for India. It opens straight to the main screen with zero login wall and runs even without API keys."
+### 1. Title — PranaVoice Overview (00:00 – 00:08)
+> "Welcome to PranaVoice, a voice-first multilingual emergency first-aid companion built for India’s golden hour."
 
-### 2. Deterministic Emergency Triage (00:06 – 00:11)
-> "Users can speak or type what happened. Without a Gemini key, local deterministic rules instantly match the Severe Bleeding protocol."
+### 2. Implemented — Zero-Login Voice-First Home (00:08 – 00:18)
+> "It opens straight to a large voice trigger with zero login wall, and runs locally with Docker Compose even without API keys."
 
-### 2. Guided Steps & Safety Warnings (00:11 – 00:18)
-> "Each protocol shows step-by-step exact actions, precautions, and clear What NOT to do safety warnings."
+### 3. Concept 1 — Safety-First Hybrid AI & Negation Rules (00:18 – 00:32)
+> "Concept one: safety-first triage. When told the patient is not bleeding but has chest pain, negation rules skip bleeding and match Heart Attack—AI never invents medical steps."
 
-### 3. Kannada Language Support (00:18 – 00:23)
-> "With one tap or voice command, the entire interface and every medical step switches to Kannada."
+### 4. Concept 1 — Structured Protocol & What NOT to Do (00:32 – 00:43)
+> "Each protocol displays calm spoken instructions, exact step-by-step actions, precautions, and highlighted What NOT to do safety warnings."
 
-### 3. Hindi Language Support (00:23 – 00:28)
-> "And switches seamlessly into Hindi, keeping native scripts intact without ever substituting English."
+### 5. Concept 2 — Native Kannada, Hindi & Non-Substitution (00:43 – 00:58)
+> "Concept two: true multilingual support across English, Kannada, and Hindi—keeping native scripts intact and never substituting English speech silently."
 
-### 4. Safety Triage Branching (00:28 – 00:34)
-> "Follow-up triage questions adapt safely: answering No to normal breathing immediately branches into Cardiac Arrest and CPR guidance."
+### 6. Concept 3 — Triage Branching & 112 / 108 Dialer Modal (00:58 – 01:13)
+> "Concept three: dynamic safety branching. Answering No to normal breathing jumps straight to CPR, while 112 and 108 calls always require explicit confirmation."
 
-### 4. 112 / 108 Dialer Confirmation (00:34 – 00:37)
-> "Emergency 112 and 108 calling always shows an explicit confirmation modal before opening the device dialer."
+### 7. Concept 4 — Resilient OpenStreetMap Hospital Fallback (01:13 – 01:28)
+> "Concept four: resilient hospital discovery. Without a Google Maps key, PranaVoice automatically uses OpenStreetMap to map and rank real nearby hospitals."
 
-### 5. OpenStreetMap Hospital Fallback (00:37 – 00:42)
-> "Nearby Hospitals works even without a Google Maps key by automatically falling back to OpenStreetMap."
+### 8. Concept 5 — Offline PWA Guides & Local Contacts (01:28 – 01:41)
+> "Concept five: offline PWA readiness. All 16 first-aid guides, Indian national helplines, and personal contacts stay cached on the device without internet."
 
-### 5. Interactive Map & Ranked Hospitals (00:42 – 00:48)
-> "Interactive map pins and ranked hospital cards show distances, phone numbers, and Google Maps directions."
+### 9. Concept 6a — Verified Responders & Transparent Diagnostics (01:41 – 01:49)
+> "Verified Responders coordinate credentialed volunteers, while Settings transparently report voice readiness and API key status."
 
-### 6. Offline First-Aid Guides (00:48 – 00:52)
-> "All 16 first-aid protocols are cached offline via PWA support for zero-connectivity emergencies."
+### 10. Concept 6b — Privacy Isolation & Zero-Key Architecture (01:49 – 01:57)
+> "Concept six: Firestore isolates responder phone PII into private subcollections, tracks clinical review status, and runs via a single Docker Compose command."
 
-### 6. Helplines & Local Contacts (00:52 – 00:56)
-> "National Indian helplines and personal emergency contacts are stored locally on the user’s device."
+### 11. Future Vision Part 1 — Regional Languages & Live ER Telemetry (01:57 – 02:11)
+> "Aiming for the future: first, scaling our modular registry to Tamil, Telugu, Malayalam, Bengali, and Marathi alongside formal Red Cross review and live hospital ER bed feeds."
 
-### 7. Diagnostics & Docker Compose Ready (00:56 – 01:04)
-> "Settings transparently report voice diagnostics and key-not-set status, while PranaVoice runs out of the box with Docker Compose."
+### 12. Future Vision Part 2 — Edge Offline Speech & Live Dispatch (02:11 – 02:23)
+> "Second, bringing on-device Indic speech models to rural dead zones, real-time hands-free CPR pacing, and instant SMS or push dispatch to verified nearby responders."
 
-## How to Add Your Recorded Voiceover Audio
+### 13. Closing — Every Second Matters (02:23 – 02:30)
+> "PranaVoice: calm, structured, multilingual emergency guidance when every second matters. Run it anywhere with docker compose up."
 
-Once you record your narration (`voiceover.mp3` or `voiceover.wav`), combine it with the video in one command:
+## Combine Your Recorded Voiceover Audio
+
+Once you record your narration (`voiceover.mp3` or `voiceover.wav`), merge it with the silent video:
 
 ```bash
 ffmpeg -i demo/pranavoice-demo.mp4 -i voiceover.mp3 -c:v copy -c:a aac -b:a 192k -shortest demo/pranavoice-demo-final.mp4

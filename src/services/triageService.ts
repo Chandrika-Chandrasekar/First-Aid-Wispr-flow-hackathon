@@ -10,6 +10,7 @@ export async function classifyEmergency(
   transcript: string,
   language: LanguageCode,
   isOnline: boolean,
+  geminiConfigured?: boolean | null,
 ): Promise<ClassificationResponse> {
   const trimmed = transcript.trim();
   if (!trimmed) {
@@ -34,6 +35,20 @@ export async function classifyEmergency(
     };
   }
 
+  const keyNotSetNotice =
+    detectedLang === 'kn'
+      ? 'Gemini API ಕೀ ಸೆಟ್ ಆಗಿಲ್ಲ — ಸ್ಥಳೀಯ ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ನಿಯಮಗಳಿಂದ ಗುರುತಿಸಲಾಗಿದೆ.'
+      : detectedLang === 'hi'
+        ? 'Gemini API कुंजी सेट नहीं है — स्थानीय प्राथमिक चिकित्सा नियमों से पहचाना गया।'
+        : 'Gemini API key not set — matched using local first-aid rules.';
+
+  if (geminiConfigured === false) {
+    return {
+      result: offlineResult,
+      fallbackNotice: keyNotSetNotice,
+    };
+  }
+
   try {
     const res = await fetch('/api/ai/classify', {
       method: 'POST',
@@ -44,12 +59,6 @@ export async function classifyEmergency(
 
     if (!res.ok) {
       const errData = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
-      const keyNotSetNotice =
-        detectedLang === 'kn'
-          ? 'Gemini API ಕೀ ಸೆಟ್ ಆಗಿಲ್ಲ — ಸ್ಥಳೀಯ ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ನಿಯಮಗಳಿಂದ ಗುರುತಿಸಲಾಗಿದೆ.'
-          : detectedLang === 'hi'
-            ? 'Gemini API कुंजी सेट नहीं है — स्थानीय प्राथमिक चिकित्सा नियमों से पहचाना गया।'
-            : 'Gemini API key not set — matched using local first-aid rules.';
       const unavailableNotice =
         detectedLang === 'kn'
           ? 'ಆನ್‌ಲೈನ್ AI ಲಭ್ಯವಿರಲಿಲ್ಲ — ಸ್ಥಳೀಯ ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ನಿಯಮಗಳಿಂದ ಗುರುತಿಸಲಾಗಿದೆ.'

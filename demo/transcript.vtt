@@ -1,49 +1,53 @@
 WEBVTT
 
 1
-00:00:00.323 --> 00:00:06.543
-Welcome to PranaVoice, a voice-first multilingual emergency first-aid companion for India. It opens straight to the main screen with zero login wall and runs even without API keys.
+00:00:00.300 --> 00:00:07.700
+Welcome to PranaVoice, a voice-first multilingual emergency first-aid companion built for India’s golden hour.
 
 2
-00:00:06.893 --> 00:00:11.893
-Users can speak or type what happened. Without a Gemini key, local deterministic rules instantly match the Severe Bleeding protocol.
+00:00:08.200 --> 00:00:17.600
+It opens straight to a large voice trigger with zero login wall, and runs locally with Docker Compose even without API keys.
 
 3
-00:00:11.993 --> 00:00:18.167
-Each protocol shows step-by-step exact actions, precautions, and clear What NOT to do safety warnings.
+00:00:18.200 --> 00:00:31.600
+Concept one: safety-first triage. When told the patient is not bleeding but has chest pain, negation rules skip bleeding and match Heart Attack—AI never invents medical steps.
 
 4
-00:00:18.467 --> 00:00:23.617
-With one tap or voice command, the entire interface and every medical step switches to Kannada.
+00:00:32.200 --> 00:00:42.600
+Each protocol displays calm spoken instructions, exact step-by-step actions, precautions, and highlighted What NOT to do safety warnings.
 
 5
-00:00:23.717 --> 00:00:28.537
-And switches seamlessly into Hindi, keeping native scripts intact without ever substituting English.
+00:00:43.200 --> 00:00:57.600
+Concept two: true multilingual support across English, Kannada, and Hindi—keeping native scripts intact and never substituting English speech silently.
 
 6
-00:00:28.887 --> 00:00:34.487
-Follow-up triage questions adapt safely: answering No to normal breathing immediately branches into Cardiac Arrest and CPR guidance.
+00:00:58.200 --> 00:01:12.600
+Concept three: dynamic safety branching. Answering No to normal breathing jumps straight to CPR, while 112 and 108 calls always require explicit confirmation.
 
 7
-00:00:34.587 --> 00:00:37.589
-Emergency 112 and 108 calling always shows an explicit confirmation modal before opening the device dialer.
+00:01:13.200 --> 00:01:27.600
+Concept four: resilient hospital discovery. Without a Google Maps key, PranaVoice automatically uses OpenStreetMap to map and rank real nearby hospitals.
 
 8
-00:00:37.939 --> 00:00:42.539
-Nearby Hospitals works even without a Google Maps key by automatically falling back to OpenStreetMap.
+00:01:28.200 --> 00:01:40.600
+Concept five: offline PWA readiness. All 16 first-aid guides, Indian national helplines, and personal contacts stay cached on the device without internet.
 
 9
-00:00:42.639 --> 00:00:48.113
-Interactive map pins and ranked hospital cards show distances, phone numbers, and Google Maps directions.
+00:01:41.200 --> 00:01:48.600
+Verified Responders coordinate credentialed volunteers, while Settings transparently report voice readiness and API key status.
 
 10
-00:00:48.463 --> 00:00:52.563
-All 16 first-aid protocols are cached offline via PWA support for zero-connectivity emergencies.
+00:01:49.200 --> 00:01:56.600
+Concept six: Firestore isolates responder phone PII into private subcollections, tracks clinical review status, and runs via a single Docker Compose command.
 
 11
-00:00:52.663 --> 00:00:56.370
-National Indian helplines and personal emergency contacts are stored locally on the user’s device.
+00:01:57.200 --> 00:02:10.600
+Aiming for the future: first, scaling our modular registry to Tamil, Telugu, Malayalam, Bengali, and Marathi alongside formal Red Cross review and live hospital ER bed feeds.
 
 12
-00:00:56.720 --> 00:01:04.027
-Settings transparently report voice diagnostics and key-not-set status, while PranaVoice runs out of the box with Docker Compose.
+00:02:11.200 --> 00:02:22.600
+Second, bringing on-device Indic speech models to rural dead zones, real-time hands-free CPR pacing, and instant SMS or push dispatch to verified nearby responders.
+
+13
+00:02:23.200 --> 00:02:29.700
+PranaVoice: calm, structured, multilingual emergency guidance when every second matters. Run it anywhere with docker compose up.
