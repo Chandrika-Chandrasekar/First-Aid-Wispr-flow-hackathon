@@ -110,6 +110,6 @@
 - **2028 Horizon:** Live hospital ICU bed/trauma telemetry via ABDM and drone-delivered AED / first-aid kit dispatch coordination.
 
 ### Slide 15: Conclusion & Hackathon Submission Readiness
-- **100% Compliant Deliverables:** Public GitHub repo, 150-second video demo with voiceover script, and complete idea pitch deck PDF.
+- **100% Compliant Deliverables:** Public GitHub repo, 170-second video demo with voiceover script, and complete idea pitch deck PDF.
 - **Single-Command Docker Run:** Evaluators can run `docker compose up --build` with zero `.env` files or API keys required.
 - **Final Mission:** Transforming every smartphone in India into a calm, bilingual, lifesaving paramedic companion.
