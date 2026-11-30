@@ -4,10 +4,8 @@ PranaVoice is a responsive, voice-first emergency first-aid assistance prototype
 
 ---
 
-## Hackathon Round 2 Deliverables
+## Quick Start
 
-- **Idea Pitch Deck (PDF):** [`pitch-deck/pitch_deck.pdf`](./pitch-deck/pitch_deck.pdf) (29 landscape slides, 585 KB, 100% text-searchable, covering Problem/Solution, TAM/SAM/SOM, Third-Party Dependencies [voice providers, models, APIs] with Cost/Availability Risks, and Go-To-Market Plan; see also [`pitch-deck/README.md`](./pitch-deck/README.md))
-- **170-Second Demo Video & Script:** [`demo/pranavoice-demo.mp4`](./demo/pranavoice-demo.mp4) (with burned-in captions, clean raw copy [`demo/pranavoice-demo-raw.mp4`](./demo/pranavoice-demo-raw.mp4), SRT/VTT captions, and voiceover narration script [`demo/voiceover-script.md`](./demo/voiceover-script.md))
 - **Docker Compose One-Command Run:** `docker compose up --build` (starts production on `http://localhost:3000` with zero `.env` or API keys required)
 
 ---

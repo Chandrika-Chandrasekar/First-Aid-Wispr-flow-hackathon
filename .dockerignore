@@ -8,6 +8,3 @@ bun.lock*
 !.env.example
 .git
 *.log
-demo
-pitch-deck
-
