@@ -80,6 +80,7 @@ type LocalizedErrorKey =
   | 'no_speech'
   | 'cloud_no_key'
   | 'cloud_busy'
+  | 'cloud_switched_browser'
   | 'cloud_unreachable'
   | 'record_failed'
   | 'start_record_failed'
@@ -108,6 +109,8 @@ const VOICE_ERROR_MESSAGES: Record<LanguageCode, Record<LocalizedErrorKey, strin
       'Gemini API key not set for cloud voice transcription. Please type or tap an emergency category below.',
     cloud_busy:
       'Voice transcription service is temporarily busy. Tap the microphone again, or type/tap below.',
+    cloud_switched_browser:
+      'Cloud voice service was busy — switched to device browser voice. Tap the microphone again to speak, or type/tap below.',
     cloud_unreachable:
       'Voice transcription could not reach the server. Check your connection, or type/tap your emergency or command below.',
     record_failed:
@@ -143,6 +146,8 @@ const VOICE_ERROR_MESSAGES: Record<LanguageCode, Record<LocalizedErrorKey, strin
       'ಕ್ಲೌಡ್ ಧ್ವನಿಗೆ Gemini API ಕೀ ಸೆಟ್ ಆಗಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ತುರ್ತು ವರ್ಗವನ್ನು ಒತ್ತಿರಿ.',
     cloud_busy:
       'ಧ್ವನಿ ಸೇವೆ ತಾತ್ಕಾಲಿಕವಾಗಿ ಕಾರ್ಯನಿರತವಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.',
+    cloud_switched_browser:
+      'ಕ್ಲೌಡ್ ಧ್ವನಿ ಸೇವೆ ಕಾರ್ಯನಿರತವಾಗಿತ್ತು — ಸಾಧನದ ಬ್ರೌಸರ್ ಧ್ವನಿಗೆ ಬದಲಾಯಿಸಲಾಗಿದೆ. ಮಾತನಾಡಲು ಮೈಕ್ ಮತ್ತೆ ಒತ್ತಿರಿ, ಅಥವಾ ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.',
     cloud_unreachable:
       'ಧ್ವನಿ ಸೇವೆಯನ್ನು ತಲುಪಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ತುರ್ತು/ಆದೇಶ ಬಟನ್ ಒತ್ತಿರಿ.',
     record_failed:
@@ -178,6 +183,8 @@ const VOICE_ERROR_MESSAGES: Record<LanguageCode, Record<LocalizedErrorKey, strin
       'क्लाउड वॉइस के लिए Gemini API कुंजी सेट नहीं है। कृपया नीचे टाइप करें या आपातकालीन श्रेणी चुनें।',
     cloud_busy:
       'वॉइस सेवा अस्थायी रूप से व्यस्त है। माइक फिर दबाएँ या नीचे टाइप करें।',
+    cloud_switched_browser:
+      'क्लाउड वॉइस सेवा व्यस्त थी — अब डिवाइस ब्राउज़र वॉइस चालू है। बोलने के लिए माइक फिर दबाएँ, या नीचे टाइप करें।',
     cloud_unreachable:
       'वॉइस सेवा सर्वर से जुड़ नहीं सकी। कृपया नीचे टाइप करें या त्वरित कमांड/श्रेणी दबाएँ।',
     record_failed:
@@ -248,6 +255,7 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
   private audioCtx: AudioContext | null = null;
   private silenceRafId: number | null = null;
   private abortedManually = false;
+  private cloudTranscribeCooldownUntil = 0;
 
   isSupported(): boolean {
     return this.isMultilingualRecorderSupported() || getSpeechRecognitionCtor() !== null;
@@ -273,12 +281,14 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
       options?.isOnline ?? (typeof navigator !== 'undefined' ? navigator.onLine : true);
     const hasNativeStt = getSpeechRecognitionCtor() !== null;
     const hasRecorder = this.isMultilingualRecorderSupported();
-    const canUseCloudVoice = options?.geminiConfigured !== false;
+    const cloudAvailable =
+      Date.now() >= this.cloudTranscribeCooldownUntil &&
+      (options?.geminiConfigured === true || (!hasNativeStt && options?.geminiConfigured !== false));
 
-    // When online, Gemini key is available, and MediaRecorder is supported, prefer multilingual Gemini transcription
-    // when auto-detecting language OR when browser SpeechRecognition is unavailable (e.g. Firefox/Safari/non-Chrome).
+    // When online, Gemini key is confirmed available, cloud hasn't cooled down, and MediaRecorder is supported,
+    // prefer multilingual Gemini transcription when auto-detecting language OR when native SpeechRecognition is absent.
     const preferMultilingualAiMic =
-      online && canUseCloudVoice && hasRecorder && (options?.autoDetectLanguage !== false || !hasNativeStt);
+      online && cloudAvailable && hasRecorder && (options?.autoDetectLanguage !== false || !hasNativeStt);
 
     if (preferMultilingualAiMic) {
       await this.startMultilingualRecorder(language, callbacks);
@@ -295,7 +305,7 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
       'unsupported',
       !online
         ? msg(language, 'unsupported_offline')
-        : online && !canUseCloudVoice
+        : online && options?.geminiConfigured === false
           ? msg(language, 'unsupported_no_key')
           : msg(language, 'unsupported_browser'),
     );
@@ -386,11 +396,21 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
               error?: string;
               code?: string;
             };
-            callbacks.onStatusChange('error');
+            const hasNativeStt = getSpeechRecognitionCtor() !== null;
             if (res.status === 503 && errJson.code === 'GEMINI_NOT_CONFIGURED') {
-              callbacks.onError('network_unavailable', msg(preferredLanguage, 'cloud_no_key'));
+              this.cloudTranscribeCooldownUntil = Number.MAX_SAFE_INTEGER;
+              callbacks.onStatusChange('error');
+              callbacks.onError(
+                'network_unavailable',
+                msg(preferredLanguage, hasNativeStt ? 'cloud_switched_browser' : 'cloud_no_key'),
+              );
             } else {
-              callbacks.onError('network_unavailable', msg(preferredLanguage, 'cloud_busy'));
+              this.cloudTranscribeCooldownUntil = Date.now() + 180_000;
+              callbacks.onStatusChange('error');
+              callbacks.onError(
+                'network_unavailable',
+                msg(preferredLanguage, hasNativeStt ? 'cloud_switched_browser' : 'cloud_busy'),
+              );
             }
             return;
           }
@@ -410,8 +430,13 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
           callbacks.onStatusChange('idle');
           callbacks.onFinalResult(transcript, data.detectedLanguage);
         } catch {
+          const hasNativeStt = getSpeechRecognitionCtor() !== null;
+          this.cloudTranscribeCooldownUntil = Date.now() + 180_000;
           callbacks.onStatusChange('error');
-          callbacks.onError('network_unavailable', msg(preferredLanguage, 'cloud_unreachable'));
+          callbacks.onError(
+            'network_unavailable',
+            msg(preferredLanguage, hasNativeStt ? 'cloud_switched_browser' : 'cloud_unreachable'),
+          );
         }
       };
 

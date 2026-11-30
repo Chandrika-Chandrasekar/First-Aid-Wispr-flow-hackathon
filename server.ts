@@ -364,13 +364,13 @@ ${JSON.stringify(entries)}`,
 
 function parseHostname(rawUrlOrHost: string | undefined): string | null {
   if (!rawUrlOrHost) return null;
-  const trimmed = rawUrlOrHost.trim();
+  const trimmed = rawUrlOrHost.split(',')[0]?.trim() || '';
   if (!trimmed) return null;
   try {
     if (trimmed.includes('://')) {
-      return new URL(trimmed).host.toLowerCase();
+      return new URL(trimmed).hostname.toLowerCase();
     }
-    return trimmed.split(',')[0].trim().toLowerCase();
+    return trimmed.replace(/:\d+$/, '').toLowerCase();
   } catch {
     return null;
   }
@@ -751,7 +751,7 @@ ${catalogText}`;
       return;
     }
 
-    const ai = getGeminiClient('v1beta');
+    const ai = getGeminiClient();
     if (!ai) {
       res.status(503).json({
         error: 'Gemini API key not set on the server.',
@@ -865,7 +865,7 @@ ${catalogText}`;
       return;
     }
 
-    const ai = getGeminiClient('v1beta');
+    const ai = getGeminiClient();
     if (!ai) {
       res.status(503).json({
         error: 'Gemini API key not set on the server.',
@@ -878,38 +878,54 @@ ${catalogText}`;
       const normalized = await normalizeAudioToWavBase64(audioBase64, mimeType);
 
       let transcript = '';
-      try {
-        const response = await ai.models.generateContent({
-          model: 'gemini-3.5-transcribe',
-          contents: {
-            parts: [
-              {
-                inlineData: {
-                  mimeType: normalized.mimeType,
-                  data: normalized.data,
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          const response = await ai.models.generateContent({
+            model: 'gemini-3.5-transcribe',
+            contents: {
+              parts: [
+                {
+                  inlineData: {
+                    mimeType: normalized.mimeType,
+                    data: normalized.data,
+                  },
                 },
-              },
-              {
-                text: 'Transcribe the spoken audio verbatim in the exact language spoken (Kannada, Hindi, or English). Always write Kannada in Kannada script (ಕನ್ನಡ) and Hindi in Devanagari script (हिन्दी). Do not translate and do not romanize Kannada or Hindi into English letters. Output only the spoken transcript text, or empty string if silent.',
-              },
-            ],
-          },
-        });
-        transcript = (response.text || '').trim();
-      } catch {
-        // Fall through to multimodal Gemini audio verification below
+                {
+                  text: 'Transcribe the spoken audio verbatim in the exact language spoken (Kannada, Hindi, or English). Always write Kannada in Kannada script (ಕನ್ನಡ) and Hindi in Devanagari script (हिन्दी). Do not translate and do not romanize Kannada or Hindi into English letters. Output only the spoken transcript text, or empty string if silent.',
+                },
+              ],
+            },
+          });
+          transcript = (response.text || '').trim();
+          break;
+        } catch (err) {
+          const msgStr = err instanceof Error ? err.message : '';
+          const transient =
+            msgStr.includes('429') || msgStr.includes('503') || msgStr.includes('UNAVAILABLE');
+          if (attempt === 0 && transient) {
+            await new Promise((r) => setTimeout(r, 400));
+            continue;
+          }
+          break;
+        }
       }
 
       let detectedLanguage: 'en' | 'kn' | 'hi' = preferredLanguage;
+      const looksRomanizedIndic =
+        /\b(rakta|benki|usiru|haavu|apaghata|sahaya|kannada|nanna|nanage|tumba|maadi|novu|khoon|beh raha|saans|saamp|behosh|madad|hindi|mere|meri)\b/i.test(
+          transcript,
+        );
 
       if (/[\u0C80-\u0CFF]/.test(transcript)) {
         detectedLanguage = 'kn';
       } else if (/[\u0900-\u097F]/.test(transcript)) {
         detectedLanguage = 'hi';
+      } else if (transcript.length > 0 && preferredLanguage === 'en' && !looksRomanizedIndic) {
+        detectedLanguage = 'en';
       } else {
-        // Verify audio directly with multimodal Gemini when output is Latin, Romanized, or empty,
-        // catching Romanized Kannada/Hindi, misheard non-English speech, or transcribe 429/503s.
-        const verifyAi = getGeminiClient() || ai;
+        // Verify audio directly with multimodal Gemini when output is empty, non-English preference got Latin text,
+        // or Romanized Indic words were detected.
+        const verifyAi = ai;
         const verifyModels = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'] as const;
         let verified = false;
         let lastVerifyError: unknown = null;
@@ -1007,9 +1023,13 @@ Never force Kannada or Hindi speech into English words. Return an empty string "
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Audio transcription failed';
       console.error('Gemini transcription upstream error:', message);
-      res.status(502).json({
-        error: 'Audio transcription service temporarily unavailable.',
-        code: 'GEMINI_TRANSCRIBE_ERROR',
+      const isRateLimited =
+        message.includes('429') || message.includes('RESOURCE_EXHAUSTED') || message.includes('quota');
+      res.status(isRateLimited ? 429 : 502).json({
+        error: isRateLimited
+          ? 'Audio transcription rate limit reached. Please retry shortly.'
+          : 'Audio transcription service temporarily unavailable.',
+        code: isRateLimited ? 'GEMINI_RATE_LIMITED' : 'GEMINI_TRANSCRIBE_ERROR',
       });
     }
   });

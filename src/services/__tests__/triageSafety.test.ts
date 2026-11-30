@@ -287,6 +287,174 @@ describe('Offline Speech Recognition & Localized Error Handling', () => {
       }
     }
   });
+
+  it('switches to browser SpeechRecognition cooldown when cloud /api/voice/transcribe returns 502', async () => {
+    const { HybridSpeechRecognitionAdapter } = await import(
+      '../voice/speechRecognitionAdapter'
+    );
+
+    let recorderInstance: {
+      state: string;
+      mimeType: string;
+      ondataavailable: ((ev: { data: Blob }) => void) | null;
+      onstart: (() => void) | null;
+      onstop: (() => Promise<void> | void) | null;
+      start: () => void;
+      stop: () => void;
+    } | null = null;
+    let nativeSttStarts = 0;
+    let fetchCalls = 0;
+
+    class MockMediaRecorder {
+      state = 'inactive';
+      mimeType = 'audio/webm';
+      ondataavailable: ((ev: { data: Blob }) => void) | null = null;
+      onstart: (() => void) | null = null;
+      onstop: (() => Promise<void> | void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor() {
+        recorderInstance = this;
+      }
+      start() {
+        this.state = 'recording';
+        this.onstart?.();
+        const audioBytes = new Uint8Array(1600);
+        this.ondataavailable?.({ data: new Blob([audioBytes], { type: 'audio/webm' }) });
+      }
+      stop() {
+        this.state = 'inactive';
+        void this.onstop?.();
+      }
+      static isTypeSupported() {
+        return true;
+      }
+    }
+
+    class MockFileReader {
+      result: string | ArrayBuffer | null = null;
+      onloadend: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      readAsDataURL() {
+        this.result = 'data:audio/webm;base64,AAAA';
+        this.onloadend?.();
+      }
+    }
+
+    class MockSpeechRecognition {
+      lang = '';
+      continuous = false;
+      interimResults = false;
+      maxAlternatives = 1;
+      onresult = null;
+      onerror = null;
+      onend = null;
+      onstart: (() => void) | null = null;
+      start() {
+        nativeSttStarts += 1;
+        this.onstart?.();
+      }
+      stop() {}
+      abort() {}
+    }
+
+    const originalWindow = (globalThis as unknown as { window?: unknown }).window;
+    const originalMediaRecorder = (globalThis as unknown as { MediaRecorder?: unknown }).MediaRecorder;
+    const originalFileReader = (globalThis as unknown as { FileReader?: unknown }).FileReader;
+    const originalNavigator = (globalThis as unknown as { navigator?: unknown }).navigator;
+    const originalFetch = globalThis.fetch;
+
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: {
+        onLine: true,
+        mediaDevices: {
+          getUserMedia: async () => ({
+            getTracks: () => [{ stop: () => {} }],
+          }),
+        },
+      },
+    });
+    (globalThis as unknown as { MediaRecorder: unknown }).MediaRecorder = MockMediaRecorder;
+    (globalThis as unknown as { FileReader: unknown }).FileReader = MockFileReader;
+    (globalThis as unknown as { window: unknown }).window = {
+      SpeechRecognition: MockSpeechRecognition,
+      setTimeout: globalThis.setTimeout.bind(globalThis),
+      clearTimeout: globalThis.clearTimeout.bind(globalThis),
+    };
+    globalThis.fetch = (async () => {
+      fetchCalls += 1;
+      return new Response(
+        JSON.stringify({
+          error: 'Audio transcription service temporarily unavailable.',
+          code: 'GEMINI_TRANSCRIBE_ERROR',
+        }),
+        { status: 502, headers: { 'Content-Type': 'application/json' } },
+      );
+    }) as typeof fetch;
+
+    try {
+      const adapter = new HybridSpeechRecognitionAdapter();
+      let errorMsg = '';
+
+      await adapter.start(
+        'en',
+        {
+          onInterimResult: () => {},
+          onFinalResult: () => {},
+          onError: (_c, m) => {
+            errorMsg = m;
+          },
+          onStatusChange: () => {},
+        },
+        { isOnline: true, geminiConfigured: true, autoDetectLanguage: true },
+      );
+
+      expect(recorderInstance).not.toBeNull();
+      await recorderInstance!.onstop?.();
+
+      expect(fetchCalls).toBe(1);
+      expect(errorMsg).toContain('switched to device browser voice');
+
+      await adapter.start(
+        'en',
+        {
+          onInterimResult: () => {},
+          onFinalResult: () => {},
+          onError: () => {},
+          onStatusChange: () => {},
+        },
+        { isOnline: true, geminiConfigured: true, autoDetectLanguage: true },
+      );
+
+      expect(fetchCalls).toBe(1);
+      expect(nativeSttStarts).toBe(1);
+    } finally {
+      globalThis.fetch = originalFetch;
+      if (originalNavigator === undefined) {
+        delete (globalThis as unknown as { navigator?: unknown }).navigator;
+      } else {
+        Object.defineProperty(globalThis, 'navigator', {
+          configurable: true,
+          value: originalNavigator,
+        });
+      }
+      if (originalMediaRecorder === undefined) {
+        delete (globalThis as unknown as { MediaRecorder?: unknown }).MediaRecorder;
+      } else {
+        (globalThis as unknown as { MediaRecorder: unknown }).MediaRecorder = originalMediaRecorder;
+      }
+      if (originalFileReader === undefined) {
+        delete (globalThis as unknown as { FileReader?: unknown }).FileReader;
+      } else {
+        (globalThis as unknown as { FileReader: unknown }).FileReader = originalFileReader;
+      }
+      if (originalWindow === undefined) {
+        delete (globalThis as unknown as { window?: unknown }).window;
+      } else {
+        (globalThis as unknown as { window: unknown }).window = originalWindow;
+      }
+    }
+  });
 });
 
 describe('Offline Speech Synthesis & Strict Non-Substitution', () => {
