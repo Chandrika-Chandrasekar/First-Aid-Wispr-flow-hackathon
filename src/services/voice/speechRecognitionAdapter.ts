@@ -296,7 +296,7 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
     }
 
     if (hasNativeStt) {
-      await this.startBrowserSpeechRecognition(language, callbacks, online, canUseCloudVoice);
+      await this.startBrowserSpeechRecognition(language, callbacks, online, cloudAvailable);
       return;
     }
 
