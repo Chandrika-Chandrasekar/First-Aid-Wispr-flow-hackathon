@@ -369,6 +369,14 @@ export default function App() {
       handleSelectLanguage('en');
       return;
     }
+    if (cmd === 'call_ambulance') {
+      setCallModalOpen(true);
+      return;
+    }
+    if (cmd === 'find_hospital') {
+      setActiveScreen('hospitals');
+      return;
+    }
 
     const instantDetectedLang = hintedLanguage || detectScriptLanguage(clean, language);
     if (instantDetectedLang !== language) {
@@ -492,6 +500,8 @@ export default function App() {
     transcript: string,
     detectedLanguage?: LanguageCode,
   ) => {
+    setMicError(null);
+    setInterimTranscript('');
     const cmd = parseVoiceCommand(transcript);
     const protocol = getProtocolById(protocolId);
 
@@ -681,6 +691,7 @@ export default function App() {
           speechRecognitionSupported={speechRecognitionAdapter.isSupported()}
           nonEmergencyNotice={nonEmergencyNotice}
           onDismissNonEmergency={() => setNonEmergencyNotice(null)}
+          onDismissMicError={() => setMicError(null)}
           onSelectLanguage={handleSelectLanguage}
           onStartVoiceCapture={() => startVoiceCapture('home')}
           onStopVoiceCapture={stopVoiceCapture}
@@ -701,6 +712,7 @@ export default function App() {
         {activeScreen === 'voice' && (
           <VoiceAssistantScreen
             language={language}
+            isOnline={isOnline}
             protocolId={protocolId}
             stepIndex={stepIndex}
             triageContext={triageContext}
@@ -718,6 +730,8 @@ export default function App() {
             onSelectLanguage={handleSelectLanguage}
             onStartVoiceCapture={() => startVoiceCapture('voice')}
             onStopVoiceCapture={stopVoiceCapture}
+            onSubmitVoiceCommand={(txt) => void handleVoiceReplyOrCommand(txt, language)}
+            onDismissMicError={() => setMicError(null)}
             onPlayFullGuide={() => {
               void speakFullProtocolGuide(protocolId, language, 0);
             }}

@@ -175,3 +175,117 @@ describe('Non-Emergency & Off-Topic Query Handling', () => {
     expect(res.protocolId).toBe('severe_bleeding');
   });
 });
+
+describe('Offline Speech Recognition & Localized Error Handling', () => {
+  it('enables processLocally when offline on browsers supporting SpeechRecognition.available', async () => {
+    const { HybridSpeechRecognitionAdapter } = await import(
+      '../voice/speechRecognitionAdapter'
+    );
+    let createdInstance: { processLocally?: boolean; start: () => void } | null = null;
+    class MockSpeechRecognition {
+      lang = '';
+      continuous = false;
+      interimResults = false;
+      maxAlternatives = 1;
+      processLocally?: boolean;
+      onresult = null;
+      onerror: ((ev: { error: string }) => void) | null = null;
+      onend = null;
+      onstart: (() => void) | null = null;
+      start() {
+        createdInstance = this;
+        this.onstart?.();
+      }
+      stop() {}
+      abort() {}
+      static async available() {
+        return 'available';
+      }
+    }
+
+    const originalWindow = (globalThis as unknown as { window?: unknown }).window;
+    (globalThis as unknown as { window: unknown }).window = {
+      SpeechRecognition: MockSpeechRecognition,
+    };
+
+    try {
+      const adapter = new HybridSpeechRecognitionAdapter();
+      const statuses: string[] = [];
+      await adapter.start(
+        'en',
+        {
+          onInterimResult: () => {},
+          onFinalResult: () => {},
+          onError: () => {},
+          onStatusChange: (s) => statuses.push(s),
+        },
+        { isOnline: false, geminiConfigured: false },
+      );
+
+      expect(createdInstance).not.toBeNull();
+      expect(createdInstance!.processLocally).toBe(true);
+      expect(statuses).toContain('listening');
+    } finally {
+      if (originalWindow === undefined) {
+        delete (globalThis as unknown as { window?: unknown }).window;
+      } else {
+        (globalThis as unknown as { window: unknown }).window = originalWindow;
+      }
+    }
+  });
+
+  it('emits localized Kannada offline guidance when browser STT throws network error offline', async () => {
+    const { HybridSpeechRecognitionAdapter } = await import(
+      '../voice/speechRecognitionAdapter'
+    );
+    class FailingOfflineSpeechRecognition {
+      lang = '';
+      continuous = false;
+      interimResults = false;
+      maxAlternatives = 1;
+      onresult = null;
+      onerror: ((ev: { error: string }) => void) | null = null;
+      onend = null;
+      onstart = null;
+      start() {
+        this.onerror?.({ error: 'network' });
+      }
+      stop() {}
+      abort() {}
+    }
+
+    const originalWindow = (globalThis as unknown as { window?: unknown }).window;
+    (globalThis as unknown as { window: unknown }).window = {
+      webkitSpeechRecognition: FailingOfflineSpeechRecognition,
+    };
+
+    try {
+      const adapter = new HybridSpeechRecognitionAdapter();
+      let errorCode = '';
+      let errorMsg = '';
+      await adapter.start(
+        'kn',
+        {
+          onInterimResult: () => {},
+          onFinalResult: () => {},
+          onError: (c, m) => {
+            errorCode = c;
+            errorMsg = m;
+          },
+          onStatusChange: () => {},
+        },
+        { isOnline: false, geminiConfigured: false },
+      );
+
+      expect(errorCode).toBe('network_unavailable');
+      expect(errorMsg).toContain('ಆಫ್‌ಲೈನ್');
+    } finally {
+      if (originalWindow === undefined) {
+        delete (globalThis as unknown as { window?: unknown }).window;
+      } else {
+        (globalThis as unknown as { window: unknown }).window = originalWindow;
+      }
+    }
+  });
+});
+

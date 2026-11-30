@@ -34,6 +34,7 @@ interface HomeScreenProps {
   speechRecognitionSupported: boolean;
   nonEmergencyNotice?: { query: string; message: string } | null;
   onDismissNonEmergency?: () => void;
+  onDismissMicError?: () => void;
   onSelectLanguage: (lang: LanguageCode) => void;
   onStartVoiceCapture: () => void;
   onStopVoiceCapture: () => void;
@@ -67,6 +68,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   speechRecognitionSupported,
   nonEmergencyNotice,
   onDismissNonEmergency,
+  onDismissMicError,
   onSelectLanguage,
   onStartVoiceCapture,
   onStopVoiceCapture,
@@ -83,6 +85,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const handleTextSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!typedInput.trim()) return;
+    onDismissMicError?.();
     onSubmitDescription(typedInput.trim());
   };
 
@@ -272,9 +275,45 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             )}
 
             {micError && (
-              <div className="bg-red-50 border border-red-200 rounded-xl p-3.5 text-sm text-red-900 flex items-start gap-2.5">
-                <AlertTriangle className="w-5 h-5 shrink-0 text-red-700 mt-0.5" />
-                <span>{micError}</span>
+              <div
+                role="alert"
+                className="bg-red-50 border border-red-200 rounded-xl p-3.5 text-sm text-red-900 space-y-2.5"
+              >
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex items-start gap-2.5">
+                    <AlertTriangle className="w-5 h-5 shrink-0 text-red-700 mt-0.5" />
+                    <span className="leading-relaxed">{micError}</span>
+                  </div>
+                  {onDismissMicError && (
+                    <button
+                      type="button"
+                      onClick={onDismissMicError}
+                      aria-label="Dismiss voice error"
+                      className="text-red-500 hover:text-red-800 min-h-[28px] min-w-[28px] flex items-center justify-center rounded-lg hover:bg-red-100 transition-colors shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pl-7">
+                  <button
+                    type="button"
+                    onClick={onStartVoiceCapture}
+                    className="px-3 py-1.5 rounded-lg bg-white border border-red-300 text-red-900 text-xs font-bold hover:bg-red-100 transition-colors flex items-center gap-1.5"
+                  >
+                    <Mic className="w-3.5 h-3.5" />
+                    <span>
+                      {language === 'kn' ? 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : language === 'hi' ? 'फिर कोशिश करें' : 'Retry Mic'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => document.getElementById('emergency-text-input')?.focus()}
+                    className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors"
+                  >
+                    {language === 'kn' ? 'ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ' : language === 'hi' ? 'नीचे टाइप करें' : 'Type Offline Below'}
+                  </button>
+                </div>
               </div>
             )}
 
@@ -302,7 +341,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 id="emergency-text-input"
                 type="text"
                 value={typedInput}
-                onChange={(e) => setTypedInput(e.target.value)}
+                onChange={(e) => {
+                  setTypedInput(e.target.value);
+                  if (micError) onDismissMicError?.();
+                }}
                 placeholder={t.typePlaceholder}
                 className="flex-1 min-h-[48px] px-4 py-2.5 rounded-xl border border-slate-300 text-base text-slate-900 bg-white"
               />

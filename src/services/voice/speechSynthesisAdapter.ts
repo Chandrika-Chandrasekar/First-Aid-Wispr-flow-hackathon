@@ -35,15 +35,27 @@ export interface SpeechSynthesisAdapter {
 function findMatchingVoice(
   voices: SpeechSynthesisVoice[],
   language: LanguageCode,
+  preferLocal = false,
 ): SpeechSynthesisVoice | null {
   const candidates = SUPPORTED_LANGUAGES[language].speechSynthesisLangs;
-  for (const tag of candidates) {
-    const exact = voices.find((v) => v.lang.toLowerCase() === tag.toLowerCase());
-    if (exact) return exact;
-  }
   const basePrefix = language.toLowerCase();
-  const prefixMatch = voices.find((v) => v.lang.toLowerCase().startsWith(basePrefix));
-  return prefixMatch || null;
+
+  const searchPool = (pool: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null => {
+    for (const tag of candidates) {
+      const exact = pool.find((v) => v.lang.toLowerCase() === tag.toLowerCase());
+      if (exact) return exact;
+    }
+    const prefixMatch = pool.find((v) => v.lang.toLowerCase().startsWith(basePrefix));
+    return prefixMatch || null;
+  };
+
+  if (preferLocal) {
+    const localVoices = voices.filter((v) => v.localService);
+    const localMatch = searchPool(localVoices);
+    if (localMatch) return localMatch;
+  }
+
+  return searchPool(voices);
 }
 
 const MAX_CACHE_ITEMS = 35;
@@ -79,7 +91,7 @@ export class HybridSpeechSynthesisAdapter implements SpeechSynthesisAdapter {
     if (voices.length === 0) {
       return this.voicesLoaded ? false : language === 'en';
     }
-    return findMatchingVoice(voices, language) !== null;
+    return findMatchingVoice(voices, language, true) !== null;
   }
 
   hasVoiceForLanguage(language: LanguageCode, isOnline = true): boolean {
@@ -111,8 +123,10 @@ export class HybridSpeechSynthesisAdapter implements SpeechSynthesisAdapter {
       };
     }
 
+    const online =
+      options?.isOnline ?? (typeof navigator !== 'undefined' ? navigator.onLine : true);
     const voices = window.speechSynthesis.getVoices();
-    const matchedVoice = findMatchingVoice(voices, language);
+    const matchedVoice = findMatchingVoice(voices, language, !online);
 
     // STRICT NON-SUBSTITUTION RULE:
     // Never silently fall back to an English voice when Kannada or Hindi voice output is unavailable.
@@ -134,6 +148,8 @@ export class HybridSpeechSynthesisAdapter implements SpeechSynthesisAdapter {
       };
     }
 
+    // If offline and the only matched voice is a remote cloud voice (localService === false), warn cleanly for kn/hi
+    // or avoid silent failure; for local voices or undetermined voices, speak directly.
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = SUPPORTED_LANGUAGES[language].speechRecognitionLang;
     if (matchedVoice) {

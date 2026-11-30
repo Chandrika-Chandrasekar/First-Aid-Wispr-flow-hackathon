@@ -14,10 +14,13 @@ import {
   PhoneCall,
   Play,
   RotateCcw,
+  Send,
   ShieldCheck,
   Square,
   Volume2,
   VolumeX,
+  WifiOff,
+  X,
 } from 'lucide-react';
 import { DASHBOARD_STRINGS } from '../data/dashboardStrings';
 import { SUPPORTED_LANGUAGES } from '../data/languages';
@@ -35,6 +38,7 @@ import type {
 
 interface VoiceAssistantScreenProps {
   language: LanguageCode;
+  isOnline: boolean;
   protocolId: ProtocolId;
   stepIndex: number;
   triageContext: TriageContext;
@@ -52,6 +56,8 @@ interface VoiceAssistantScreenProps {
   onSelectLanguage: (lang: LanguageCode) => void;
   onStartVoiceCapture: () => void;
   onStopVoiceCapture: () => void;
+  onSubmitVoiceCommand: (text: string) => void;
+  onDismissMicError?: () => void;
   onPlayFullGuide: () => void;
   onSpeakStepAt: (idx: number) => void;
   onRepeatStep: () => void;
@@ -70,6 +76,7 @@ interface VoiceAssistantScreenProps {
 
 export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
   language,
+  isOnline,
   protocolId,
   stepIndex,
   triageContext,
@@ -87,6 +94,8 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
   onSelectLanguage,
   onStartVoiceCapture,
   onStopVoiceCapture,
+  onSubmitVoiceCommand,
+  onDismissMicError,
   onPlayFullGuide,
   onSpeakStepAt,
   onRepeatStep,
@@ -103,6 +112,7 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
   onSwitchProtocol,
 }) => {
   const [showAllSafetyNotes, setShowAllSafetyNotes] = useState(false);
+  const [commandInput, setCommandInput] = useState('');
   const t = UI_STRINGS[language];
   const d = DASHBOARD_STRINGS[language].voice;
   const protocol = getProtocolById(protocolId);
@@ -549,10 +559,23 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
 
         {/* Right: Interactive Voice Reply & Follow-Up Questions (4 cols) */}
         <div className="lg:col-span-4 space-y-4">
-          {/* Voice Reply Microphone */}
+          {/* Voice Reply Microphone & Offline Command Controls */}
           <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
             <h3 className="text-base font-bold text-slate-900">{d.voiceReplyTitle}</h3>
             <p className="text-xs text-slate-600">{d.voiceCommandsHint}</p>
+
+            {!isOnline && (
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-xs text-amber-950 flex items-start gap-2">
+                <WifiOff className="w-4 h-4 text-amber-800 shrink-0 mt-0.5" />
+                <span>
+                  {language === 'kn'
+                    ? 'ಆಫ್‌ಲೈನ್ ಮೋಡ್: ಸಾಧನದ ಮೈಕ್ ಲಭ್ಯವಿಲ್ಲದಿದ್ದರೆ, ಕೆಳಗೆ ಆದೇಶ ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ತ್ವರಿತ ಬಟನ್ ಒತ್ತಿರಿ — ಎಲ್ಲಾ ಆದೇಶಗಳು 100% ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತವೆ.'
+                    : language === 'hi'
+                      ? 'ऑफ़लाइन मोड: यदि डिवाइस माइक उपलब्ध न हो, तो नीचे कमांड टाइप करें या त्वरित बटन दबाएँ — सभी कमांड 100% ऑफ़लाइन काम करते हैं।'
+                      : 'Offline mode: On-device mic is tried first. If browser voice requires internet, type or tap any quick command below — all commands run 100% offline.'}
+                </span>
+              </div>
+            )}
 
             {micStatus === 'listening' ? (
               <button
@@ -591,10 +614,127 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
             )}
 
             {micError && (
-              <p className="text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg p-2.5">
-                {micError}
-              </p>
+              <div
+                role="alert"
+                className="text-xs text-red-900 bg-red-50 border border-red-200 rounded-xl p-3 space-y-2"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
+                    <span className="leading-relaxed">{micError}</span>
+                  </div>
+                  {onDismissMicError && (
+                    <button
+                      type="button"
+                      onClick={onDismissMicError}
+                      aria-label="Dismiss error"
+                      className="text-red-500 hover:text-red-800 p-0.5 rounded"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={onStartVoiceCapture}
+                    className="px-2.5 py-1 rounded-lg bg-white border border-red-300 text-red-900 font-semibold hover:bg-red-100 transition-colors"
+                  >
+                    {language === 'kn' ? 'ಮೈಕ್ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ' : language === 'hi' ? 'माइक फिर आज़माएँ' : 'Retry Mic'}
+                  </button>
+                </div>
+              </div>
             )}
+
+            {/* Offline-Ready Typed Command / Reply Input */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const clean = commandInput.trim();
+                if (!clean) return;
+                setCommandInput('');
+                onDismissMicError?.();
+                onSubmitVoiceCommand(clean);
+              }}
+              className="flex gap-2 pt-1"
+            >
+              <input
+                type="text"
+                value={commandInput}
+                onChange={(e) => setCommandInput(e.target.value)}
+                placeholder={
+                  language === 'kn'
+                    ? 'ಆದೇಶ ಟೈಪ್ ಮಾಡಿ (ಉದಾ: repeat, next step, ಹೌದು)...'
+                    : language === 'hi'
+                      ? 'कमांड टाइप करें (जैसे: repeat, next step, हाँ)...'
+                      : 'Type command or reply (yes, repeat, next step)…'
+                }
+                className="flex-1 min-h-[42px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 bg-white"
+              />
+              <button
+                type="submit"
+                disabled={!commandInput.trim()}
+                aria-label="Run command"
+                className="min-h-[42px] px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white text-xs font-bold flex items-center justify-center shrink-0"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </form>
+
+            {/* One-Tap Quick Offline Voice Command Buttons */}
+            <div className="space-y-1.5 pt-1 border-t border-slate-100">
+              <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                {language === 'kn'
+                  ? 'ತ್ವರಿತ ಆಫ್‌ಲೈನ್ ಆದೇಶಗಳು'
+                  : language === 'hi'
+                    ? 'त्वरित ऑफ़लाइन कमांड'
+                    : 'Quick Offline Commands'}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  {
+                    label: language === 'kn' ? 'ಹೌದು' : language === 'hi' ? 'हाँ' : 'Yes',
+                    command: language === 'kn' ? 'ಹೌದು' : language === 'hi' ? 'हाँ' : 'yes',
+                  },
+                  {
+                    label: language === 'kn' ? 'ಇಲ್ಲ' : language === 'hi' ? 'नहीं' : 'No',
+                    command: language === 'kn' ? 'ಇಲ್ಲ' : language === 'hi' ? 'नहीं' : 'no',
+                  },
+                  {
+                    label: language === 'kn' ? 'ಮಗು' : language === 'hi' ? 'बच्चा' : 'Child',
+                    command: language === 'kn' ? 'ಮಗು' : language === 'hi' ? 'बच्चा' : 'child',
+                  },
+                  {
+                    label: t.repeatStep,
+                    command: 'repeat',
+                  },
+                  {
+                    label: t.nextStep,
+                    command: 'next step',
+                  },
+                  {
+                    label: t.speakSlower,
+                    command: 'speak slower',
+                  },
+                  {
+                    label: t.stopSpeaking,
+                    command: 'stop speaking',
+                  },
+                ].map((chip) => (
+                  <button
+                    key={chip.command}
+                    type="button"
+                    onClick={() => {
+                      onDismissMicError?.();
+                      onSubmitVoiceCommand(chip.command);
+                    }}
+                    className="min-h-[34px] px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-800 transition-colors"
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </section>
 
           {/* Essential Follow-Up Questions */}

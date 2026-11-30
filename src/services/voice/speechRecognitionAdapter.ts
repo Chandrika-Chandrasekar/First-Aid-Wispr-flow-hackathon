@@ -40,6 +40,7 @@ interface BrowserSpeechRecognition extends EventTarget {
   continuous: boolean;
   interimResults: boolean;
   maxAlternatives: number;
+  processLocally?: boolean;
   start: () => void;
   stop: () => void;
   abort: () => void;
@@ -47,6 +48,11 @@ interface BrowserSpeechRecognition extends EventTarget {
   onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
   onend: (() => void) | null;
   onstart: (() => void) | null;
+}
+
+interface BrowserSpeechRecognitionCtor {
+  new (): BrowserSpeechRecognition;
+  available?: (options: { langs: string[]; processLocally?: boolean }) => Promise<string>;
 }
 
 interface SpeechRecognitionResultEvent {
@@ -65,11 +71,142 @@ interface SpeechRecognitionErrorEventLike {
   message?: string;
 }
 
-function getSpeechRecognitionCtor(): (new () => BrowserSpeechRecognition) | null {
+type LocalizedErrorKey =
+  | 'unsupported_no_key'
+  | 'unsupported_browser'
+  | 'unsupported_offline'
+  | 'permission_denied'
+  | 'audio_capture'
+  | 'no_speech'
+  | 'cloud_no_key'
+  | 'cloud_busy'
+  | 'cloud_unreachable'
+  | 'record_failed'
+  | 'start_record_failed'
+  | 'browser_network_offline'
+  | 'browser_network_online'
+  | 'language_unavailable_offline'
+  | 'aborted'
+  | 'unknown_stt'
+  | 'start_stt_failed';
+
+const VOICE_ERROR_MESSAGES: Record<LanguageCode, Record<LocalizedErrorKey, string>> = {
+  en: {
+    unsupported_no_key:
+      'Gemini API key not set for cloud voice transcription, and browser speech input is unavailable. Please type or tap a command/emergency below.',
+    unsupported_browser:
+      'Voice input is not supported in this browser. Please type what happened or tap a quick command or emergency card below.',
+    unsupported_offline:
+      'Offline voice microphone is not supported in this browser. Type your emergency or command below, or tap any offline category card.',
+    permission_denied:
+      'Microphone permission was denied or no microphone was found. Allow microphone access, or type/tap your emergency or command below.',
+    audio_capture:
+      'No working microphone was detected or another app is using it. Please check your mic, or type/tap a command below.',
+    no_speech:
+      'No speech was detected. Tap the microphone again and speak clearly, or type/tap a command below.',
+    cloud_no_key:
+      'Gemini API key not set for cloud voice transcription. Please type or tap an emergency category below.',
+    cloud_busy:
+      'Voice transcription service is temporarily busy. Tap the microphone again, or type/tap below.',
+    cloud_unreachable:
+      'Voice transcription could not reach the server. Check your connection, or type/tap your emergency or command below.',
+    record_failed:
+      'Could not record audio from the microphone. Please type or tap a command or emergency below.',
+    start_record_failed:
+      'Could not start voice recording. Please type or tap a command or emergency below.',
+    browser_network_offline:
+      'You are offline and this device’s browser speech engine requires an internet connection. Type your command or emergency below, or use the quick command buttons — all triage & commands work 100% offline.',
+    browser_network_online:
+      'Browser speech recognition could not reach its speech service. Please retry or type/tap your emergency or command below.',
+    language_unavailable_offline:
+      'Offline speech recognition pack for this language is not installed on this device. Please type or tap a command or emergency below.',
+    aborted: 'Listening stopped.',
+    unknown_stt:
+      'Speech recognition encountered an issue. Please type or tap a command or emergency below.',
+    start_stt_failed:
+      'Could not start speech recognition. Please type or tap a command or emergency below.',
+  },
+  kn: {
+    unsupported_no_key:
+      'ಕ್ಲೌಡ್ ಧ್ವನಿ ಲಿಪ್ಯಂತರಕ್ಕೆ Gemini API ಕೀ ಸೆಟ್ ಆಗಿಲ್ಲ ಮತ್ತು ಬ್ರೌಸರ್ ಧ್ವನಿ ಇನ್‌ಪುಟ್ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಆದೇಶ/ತುರ್ತು ಕಾರ್ಡ್ ಒತ್ತಿರಿ.',
+    unsupported_browser:
+      'ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಧ್ವನಿ ಇನ್‌ಪುಟ್ ಬೆಂಬಲಿತವಾಗಿಲ್ಲ. ದಯವಿಟ್ಟು ಏನಾಯಿತು ಎಂದು ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಕೆಳಗಿನ ತ್ವರಿತ ಆದೇಶ/ಕಾರ್ಡ್ ಒತ್ತಿರಿ.',
+    unsupported_offline:
+      'ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಆಫ್‌ಲೈನ್ ಮೈಕ್ ಬೆಂಬಲಿತವಾಗಿಲ್ಲ. ಕೆಳಗೆ ನಿಮ್ಮ ತುರ್ತು ಪರಿಸ್ಥಿತಿ ಅಥವಾ ಆದೇಶವನ್ನು ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಆಫ್‌ಲೈನ್ ಕಾರ್ಡ್ ಒತ್ತಿರಿ.',
+    permission_denied:
+      'ಮೈಕ್ರೊಫೋನ್ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ ಅಥವಾ ಮೈಕ್ರೊಫೋನ್ ಕಂಡುಬಂದಿಲ್ಲ. ಅನುಮತಿ ನೀಡಿ, ಅಥವಾ ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ / ಬಟನ್ ಒತ್ತಿರಿ.',
+    audio_capture:
+      'ಕಾರ್ಯನಿರ್ವಹಿಸುವ ಮೈಕ್ರೊಫೋನ್ ಕಂಡುಬಂದಿಲ್ಲ ಅಥವಾ ಬೇರೆ ಆ್ಯಪ್ ಬಳಸುತ್ತಿದೆ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ತ್ವರಿತ ಬಟನ್ ಒತ್ತಿರಿ.',
+    no_speech:
+      'ಯಾವುದೇ ಮಾತು ಕೇಳಿಸಲಿಲ್ಲ. ಮೈಕ್ರೊಫೋನ್ ಮತ್ತೆ ಒತ್ತಿ ಸ್ಪಷ್ಟವಾಗಿ ಮಾತನಾಡಿ, ಅಥವಾ ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.',
+    cloud_no_key:
+      'ಕ್ಲೌಡ್ ಧ್ವನಿಗೆ Gemini API ಕೀ ಸೆಟ್ ಆಗಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ತುರ್ತು ವರ್ಗವನ್ನು ಒತ್ತಿರಿ.',
+    cloud_busy:
+      'ಧ್ವನಿ ಸೇವೆ ತಾತ್ಕಾಲಿಕವಾಗಿ ಕಾರ್ಯನಿರತವಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.',
+    cloud_unreachable:
+      'ಧ್ವನಿ ಸೇವೆಯನ್ನು ತಲುಪಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ತುರ್ತು/ಆದೇಶ ಬಟನ್ ಒತ್ತಿರಿ.',
+    record_failed:
+      'ಮೈಕ್ರೊಫೋನ್‌ನಿಂದ ಧ್ವನಿ ರೆಕಾರ್ಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಬಟನ್ ಒತ್ತಿರಿ.',
+    start_record_failed:
+      'ಧ್ವನಿ ರೆಕಾರ್ಡಿಂಗ್ ಆರಂಭಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಬಟನ್ ಒತ್ತಿರಿ.',
+    browser_network_offline:
+      'ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ ಮತ್ತು ಈ ಸಾಧನದ ಬ್ರೌಸರ್ ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆಗೆ ಇಂಟರ್ನೆಟ್ ಬೇಕಾಗುತ್ತದೆ. ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ತ್ವರಿತ ಆದೇಶ ಬಟನ್ ಒತ್ತಿರಿ — ಎಲ್ಲಾ ಆದೇಶಗಳು ಮತ್ತು ಪ್ರಥಮ ಚಿಕಿತ್ಸೆ 100% ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತವೆ.',
+    browser_network_online:
+      'ಬ್ರೌಸರ್ ಧ್ವನಿ ಸೇವೆಯನ್ನು ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ.',
+    language_unavailable_offline:
+      'ಈ ಭಾಷೆಯ ಆಫ್‌ಲೈನ್ ಧ್ವನಿ ಪ್ಯಾಕ್ ಈ ಸಾಧನದಲ್ಲಿ ಸ್ಥಾಪಿತವಾಗಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ತ್ವರಿತ ಬಟನ್ ಒತ್ತಿರಿ.',
+    aborted: 'ಆಲಿಸುವಿಕೆ ನಿಲ್ಲಿಸಲಾಗಿದೆ.',
+    unknown_stt:
+      'ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆಯಲ್ಲಿ ಸಮಸ್ಯೆ ಉಂಟಾಗಿದೆ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ತ್ವರಿತ ಬಟನ್ ಒತ್ತಿರಿ.',
+    start_stt_failed:
+      'ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆ ಆರಂಭಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಬಟನ್ ಒತ್ತಿರಿ.',
+  },
+  hi: {
+    unsupported_no_key:
+      'क्लाउड वॉइस ट्रांसक्रिप्शन के लिए Gemini API कुंजी सेट नहीं है और ब्राउज़र वॉइस इनपुट उपलब्ध नहीं है। कृपया नीचे टाइप करें या श्रेणी चुनें।',
+    unsupported_browser:
+      'इस ब्राउज़र में वॉइस इनपुट समर्थित नहीं है। कृपया नीचे टाइप करें या त्वरित कमांड/आपातकालीन कार्ड दबाएँ।',
+    unsupported_offline:
+      'इस ब्राउज़र में ऑफ़लाइन माइक्रोफ़ोन उपलब्ध नहीं है। नीचे अपना कमांड या स्थिति टाइप करें, या ऑफ़लाइन कार्ड चुनें।',
+    permission_denied:
+      'माइक्रोफ़ोन की अनुमति अस्वीकार की गई या माइक्रोफ़ोन नहीं मिला। अनुमति दें, या नीचे टाइप करें / बटन दबाएँ।',
+    audio_capture:
+      'कोई कार्यशील माइक्रोफ़ोन नहीं मिला या कोई अन्य ऐप उसका उपयोग कर रहा है। कृपया नीचे टाइप करें या त्वरित बटन दबाएँ।',
+    no_speech:
+      'कोई आवाज़ सुनाई नहीं दी। माइक फिर दबाकर साफ़ बोलें, या नीचे टाइप करें / कमांड चुनें।',
+    cloud_no_key:
+      'क्लाउड वॉइस के लिए Gemini API कुंजी सेट नहीं है। कृपया नीचे टाइप करें या आपातकालीन श्रेणी चुनें।',
+    cloud_busy:
+      'वॉइस सेवा अस्थायी रूप से व्यस्त है। माइक फिर दबाएँ या नीचे टाइप करें।',
+    cloud_unreachable:
+      'वॉइस सेवा सर्वर से जुड़ नहीं सकी। कृपया नीचे टाइप करें या त्वरित कमांड/श्रेणी दबाएँ।',
+    record_failed:
+      'माइक्रोफ़ोन से ऑडियो रिकॉर्ड नहीं हो सका। कृपया नीचे टाइप करें या बटन दबाएँ।',
+    start_record_failed:
+      'वॉइस रिकॉर्डिंग शुरू नहीं हो सकी। कृपया नीचे टाइप करें या बटन दबाएँ।',
+    browser_network_offline:
+      'आप ऑफ़लाइन हैं और इस डिवाइस के ब्राउज़र का स्पीच इंजन इंटरनेट मांगता है। कृपया नीचे टाइप करें या त्वरित कमांड बटन दबाएँ — सभी कमांड और प्राथमिक चिकित्सा 100% ऑफ़लाइन काम करते हैं।',
+    browser_network_online:
+      'ब्राउज़र स्पीच सेवा से संपर्क नहीं हो सका। कृपया पुनः प्रयास करें या नीचे टाइप करें।',
+    language_unavailable_offline:
+      'इस भाषा का ऑफ़लाइन स्पीच पैक इस डिवाइस पर इंस्टॉल नहीं है। कृपया नीचे टाइप करें या त्वरित बटन दबाएँ।',
+    aborted: 'सुनना बंद कर दिया गया।',
+    unknown_stt:
+      'वॉइस पहचान में समस्या आई। कृपया नीचे टाइप करें या त्वरित बटन दबाएँ।',
+    start_stt_failed:
+      'वॉइस पहचान शुरू नहीं हो सकी। कृपया नीचे टाइप करें या बटन दबाएँ।',
+  },
+};
+
+function msg(language: LanguageCode, key: LocalizedErrorKey): string {
+  return VOICE_ERROR_MESSAGES[language]?.[key] || VOICE_ERROR_MESSAGES.en[key];
+}
+
+function getSpeechRecognitionCtor(): BrowserSpeechRecognitionCtor | null {
   if (typeof window === 'undefined') return null;
   const w = window as unknown as {
-    SpeechRecognition?: new () => BrowserSpeechRecognition;
-    webkitSpeechRecognition?: new () => BrowserSpeechRecognition;
+    SpeechRecognition?: BrowserSpeechRecognitionCtor;
+    webkitSpeechRecognition?: BrowserSpeechRecognitionCtor;
   };
   return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
@@ -149,16 +286,18 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
     }
 
     if (hasNativeStt) {
-      await this.startBrowserSpeechRecognition(language, callbacks);
+      await this.startBrowserSpeechRecognition(language, callbacks, online);
       return;
     }
 
     callbacks.onStatusChange('error');
     callbacks.onError(
       'unsupported',
-      online && !canUseCloudVoice
-        ? 'Gemini API key not set for cloud voice transcription, and browser speech input is unavailable. Please type or tap an emergency category below.'
-        : 'Voice input is not supported in this browser. Please type what happened or tap an emergency scenario card below.',
+      !online
+        ? msg(language, 'unsupported_offline')
+        : online && !canUseCloudVoice
+          ? msg(language, 'unsupported_no_key')
+          : msg(language, 'unsupported_browser'),
     );
   }
 
@@ -171,11 +310,13 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
+    } catch (err) {
+      const name = err instanceof Error ? err.name : '';
+      const isCaptureErr = name === 'NotFoundError' || name === 'NotReadableError';
       callbacks.onStatusChange('error');
       callbacks.onError(
         'permission_denied',
-        'Microphone permission was denied or no microphone was found. Please allow microphone access or type/tap your emergency below.',
+        msg(preferredLanguage, isCaptureErr ? 'audio_capture' : 'permission_denied'),
       );
       return;
     }
@@ -219,10 +360,7 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
         const recordedBlob = new Blob(chunks, { type: recorder.mimeType || mimeType || 'audio/webm' });
         if (recordedBlob.size < 1000) {
           callbacks.onStatusChange('error');
-          callbacks.onError(
-            'no_speech',
-            'No speech was detected. Please tap the microphone again and speak clearly near your phone.',
-          );
+          callbacks.onError('no_speech', msg(preferredLanguage, 'no_speech'));
           return;
         }
 
@@ -250,15 +388,9 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
             };
             callbacks.onStatusChange('error');
             if (res.status === 503 && errJson.code === 'GEMINI_NOT_CONFIGURED') {
-              callbacks.onError(
-                'network_unavailable',
-                'Gemini API key not set for cloud voice transcription. Please type or tap an emergency category below.',
-              );
+              callbacks.onError('network_unavailable', msg(preferredLanguage, 'cloud_no_key'));
             } else {
-              callbacks.onError(
-                'network_unavailable',
-                'Voice transcription service is temporarily busy. Please tap the microphone again, or type or tap an emergency category below.',
-              );
+              callbacks.onError('network_unavailable', msg(preferredLanguage, 'cloud_busy'));
             }
             return;
           }
@@ -271,10 +403,7 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
           const transcript = (data.transcript || '').trim();
           if (!transcript) {
             callbacks.onStatusChange('error');
-            callbacks.onError(
-              'no_speech',
-              'Could not hear clear words. Please speak closer to the microphone or type below.',
-            );
+            callbacks.onError('no_speech', msg(preferredLanguage, 'no_speech'));
             return;
           }
 
@@ -282,30 +411,21 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
           callbacks.onFinalResult(transcript, data.detectedLanguage);
         } catch {
           callbacks.onStatusChange('error');
-          callbacks.onError(
-            'network_unavailable',
-            'Voice transcription could not reach the server. Please type or tap an emergency category below.',
-          );
+          callbacks.onError('network_unavailable', msg(preferredLanguage, 'cloud_unreachable'));
         }
       };
 
       recorder.onerror = () => {
         this.cleanupRecorderResources();
         callbacks.onStatusChange('error');
-        callbacks.onError(
-          'unknown',
-          'Could not record audio from the microphone. Please type or tap an emergency below.',
-        );
+        callbacks.onError('unknown', msg(preferredLanguage, 'record_failed'));
       };
 
       recorder.start(250);
     } catch {
       this.cleanupRecorderResources();
       callbacks.onStatusChange('error');
-      callbacks.onError(
-        'unknown',
-        'Could not start voice recording. Please type or tap an emergency below.',
-      );
+      callbacks.onError('unknown', msg(preferredLanguage, 'start_record_failed'));
     }
   }
 
@@ -362,6 +482,7 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
   private async startBrowserSpeechRecognition(
     language: LanguageCode,
     callbacks: SpeechRecognitionCallbacks,
+    isOnline: boolean,
   ): Promise<void> {
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) return;
@@ -372,23 +493,43 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         stream.getTracks().forEach((track) => track.stop());
-      } catch {
+      } catch (err) {
+        const name = err instanceof Error ? err.name : '';
+        const isCaptureErr = name === 'NotFoundError' || name === 'NotReadableError';
         callbacks.onStatusChange('error');
         callbacks.onError(
           'permission_denied',
-          'Microphone permission was denied or no microphone was found. Please allow microphone access or type/tap your emergency below.',
+          msg(language, isCaptureErr ? 'audio_capture' : 'permission_denied'),
         );
         return;
+      }
+    }
+
+    const sttLang = SUPPORTED_LANGUAGES[language].speechRecognitionLang;
+
+    // Enable Chrome 139+ on-device speech recognition when offline and an on-device pack is installed.
+    let useLocalProcess = false;
+    if (!isOnline && typeof Ctor.available === 'function') {
+      try {
+        const availability = await Ctor.available({ langs: [sttLang], processLocally: true });
+        if (availability === 'available') {
+          useLocalProcess = true;
+        }
+      } catch {
+        // Ignore if browser throws for unsupported local capability check
       }
     }
 
     try {
       const rec = new Ctor();
       this.recognition = rec;
-      rec.lang = SUPPORTED_LANGUAGES[language].speechRecognitionLang;
+      rec.lang = sttLang;
       rec.continuous = false;
       rec.interimResults = true;
       rec.maxAlternatives = 1;
+      if (useLocalProcess) {
+        rec.processLocally = true;
+      }
 
       let latestFinal = '';
       let lastEmittedFinal = '';
@@ -424,27 +565,27 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
         callbacks.onStatusChange('error');
         const code = event.error;
         if (code === 'not-allowed' || code === 'service-not-allowed') {
-          callbacks.onError(
-            'permission_denied',
-            'Microphone permission was denied. Please enable microphone access or use the visual buttons below.',
-          );
+          callbacks.onError('permission_denied', msg(language, 'permission_denied'));
+        } else if (code === 'audio-capture') {
+          callbacks.onError('permission_denied', msg(language, 'audio_capture'));
         } else if (code === 'no-speech') {
-          callbacks.onError(
-            'no_speech',
-            'No speech was detected. Please tap the microphone again and speak clearly near your phone.',
-          );
+          callbacks.onError('no_speech', msg(language, 'no_speech'));
         } else if (code === 'network') {
+          const stillOffline =
+            !isOnline || (typeof navigator !== 'undefined' && navigator.onLine === false);
           callbacks.onError(
             'network_unavailable',
-            'Browser speech recognition needs an internet connection on this device. Please type or tap an emergency category below.',
+            msg(language, stillOffline ? 'browser_network_offline' : 'browser_network_online'),
+          );
+        } else if (code === 'language-not-supported') {
+          callbacks.onError(
+            'unsupported',
+            msg(language, isOnline ? 'unknown_stt' : 'language_unavailable_offline'),
           );
         } else if (code === 'aborted') {
-          callbacks.onError('aborted', 'Listening stopped.');
+          callbacks.onError('aborted', msg(language, 'aborted'));
         } else {
-          callbacks.onError(
-            'unknown',
-            'Speech recognition encountered an issue. Please type or tap an emergency below.',
-          );
+          callbacks.onError('unknown', msg(language, 'unknown_stt'));
         }
       };
 
@@ -457,10 +598,7 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
     } catch {
       this.isListening = false;
       callbacks.onStatusChange('error');
-      callbacks.onError(
-        'unknown',
-        'Could not start speech recognition. Please type or tap an emergency category below.',
-      );
+      callbacks.onError('unknown', msg(language, 'start_stt_failed'));
     }
   }
 
