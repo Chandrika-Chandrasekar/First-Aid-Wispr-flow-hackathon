@@ -10,6 +10,7 @@ import {
   PhoneCall,
   Send,
   Shield,
+  Sparkles,
   Users,
   VolumeX,
   Wifi,
@@ -139,7 +140,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-600">
               <span>{t.tagline}</span>
               <span className="text-teal-800 font-semibold">
-                {isOnline ? d.autoDetectActive : langCfg.speechRecognitionLang}
+                {langCfg.nativeName} · {langCfg.speechRecognitionLang}
               </span>
             </div>
 
@@ -334,11 +335,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0 text-amber-700 mt-0.5" />
                 <span>
-                  {language === 'kn'
-                    ? 'Gemini API ಕೀ ಸೆಟ್ ಆಗಿಲ್ಲ — ಸ್ಥಳೀಯ ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ನಿಯಮಗಳು, ಆಫ್‌ಲೈನ್ ಮಾರ್ಗದರ್ಶಿಗಳು, ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆಗಳು ಮತ್ತು ಸಾಧನದ ಧ್ವನಿ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತಿವೆ.'
-                    : language === 'hi'
-                      ? 'Gemini API कुंजी सेट नहीं है — स्थानीय प्राथमिक चिकित्सा नियम, ऑफ़लाइन गाइड, नज़दीकी अस्पताल और डिवाइस वॉइस सक्रिय हैं।'
-                      : 'Gemini API key not set — local first-aid rules, offline guides, OpenStreetMap hospitals, and device voice remain active.'}
+                  Gemini API key not set — local first-aid rules, offline guides, OpenStreetMap hospitals, and device voice remain active.
                 </span>
               </div>
             )}
@@ -438,7 +435,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
 
           {/* Honest Offline / Online Boundary Box */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2 text-xs text-slate-700 mt-auto">
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2 text-xs text-slate-700">
             <div className="flex items-center gap-2 font-bold text-slate-900">
               {isOnline ? (
                 <Wifi className="w-4 h-4 text-teal-700" />
@@ -449,6 +446,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
             <p className="leading-relaxed">{t.availableOfflineLabel}</p>
             <p className="leading-relaxed text-slate-600">{t.requiresInternetLabel}</p>
+          </div>
+
+          {/* Future Enhancements */}
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-1.5 text-xs text-slate-700 mt-auto">
+            <div className="flex items-center gap-2 font-bold text-slate-900">
+              <Sparkles className="w-4 h-4 text-teal-700 shrink-0" />
+              <span>{d.futureEnhancementsTitle}</span>
+            </div>
+            <p className="leading-relaxed text-slate-600">{d.futureEnhancementsText}</p>
           </div>
         </section>
       </div>

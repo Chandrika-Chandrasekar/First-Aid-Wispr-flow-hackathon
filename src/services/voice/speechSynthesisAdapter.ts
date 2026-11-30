@@ -45,14 +45,29 @@ function findMatchingVoice(
 ): SpeechSynthesisVoice | null {
   const candidates = SUPPORTED_LANGUAGES[language].speechSynthesisLangs;
   const basePrefix = language.toLowerCase();
+  const nameRe =
+    language === 'kn'
+      ? /\bkannada\b/i
+      : language === 'hi'
+        ? /\bhindi\b/i
+        : /\benglish\b/i;
+
+  const normalizeTag = (tag: string) => tag.replace(/_/g, '-').toLowerCase();
 
   const searchPool = (pool: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null => {
     for (const tag of candidates) {
-      const exact = pool.find((v) => v.lang.toLowerCase() === tag.toLowerCase());
+      const exact = pool.find((v) => normalizeTag(v.lang) === normalizeTag(tag));
       if (exact) return exact;
     }
-    const prefixMatch = pool.find((v) => v.lang.toLowerCase().startsWith(basePrefix));
-    return prefixMatch || null;
+    const prefixMatch = pool.find((v) => {
+      const norm = normalizeTag(v.lang);
+      return norm === basePrefix || norm.startsWith(`${basePrefix}-`);
+    });
+    if (prefixMatch) return prefixMatch;
+    if (language !== 'en') {
+      return pool.find((v) => nameRe.test(v.name || '')) || null;
+    }
+    return null;
   };
 
   if (preferLocal) {
@@ -425,11 +440,11 @@ export class HybridSpeechSynthesisAdapter implements SpeechSynthesisAdapter {
   async prefetchTexts(
     texts: string[],
     language: LanguageCode,
-    geminiConfigured?: boolean,
+    _geminiConfigured?: boolean,
   ): Promise<void> {
     if (typeof window === 'undefined') return;
     const checkOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false;
-    if (geminiConfigured === false || !checkOnline()) return;
+    if (!checkOnline()) return;
 
     for (const raw of texts) {
       if (!checkOnline()) return;
@@ -449,7 +464,7 @@ export class HybridSpeechSynthesisAdapter implements SpeechSynthesisAdapter {
             'X-Requested-With': 'PranaVoice',
           },
           body: JSON.stringify({ text: clean.slice(0, 1200), language }),
-          signal: AbortSignal.timeout(8000),
+          signal: AbortSignal.timeout(12000),
         });
         if (res.ok) {
           const data = (await res.json()) as {
@@ -498,11 +513,10 @@ export class HybridSpeechSynthesisAdapter implements SpeechSynthesisAdapter {
       }
     }
 
-    // 2. For Kannada and Hindi (or when browser lacks native voice), synthesize via server-side Gemini TTS when online & configured
+    // 2. For Kannada and Hindi (or when browser lacks native voice), synthesize via server /api/voice/tts when online
     const hasNative = this.hasNativeVoiceForLanguage(language);
-    const canUseCloudVoice = options?.geminiConfigured !== false;
     const shouldUseCloudVoice =
-      online && canUseCloudVoice && (language === 'kn' || language === 'hi' || !hasNative);
+      online && (language === 'kn' || language === 'hi' || !hasNative);
 
     if (shouldUseCloudVoice) {
       const controller = new AbortController();
@@ -518,7 +532,7 @@ export class HybridSpeechSynthesisAdapter implements SpeechSynthesisAdapter {
           },
           body: JSON.stringify({ text: clean.slice(0, 1200), language }),
           signal: AbortSignal.any
-            ? AbortSignal.any([controller.signal, AbortSignal.timeout(5000)])
+            ? AbortSignal.any([controller.signal, AbortSignal.timeout(12000)])
             : controller.signal,
         });
 

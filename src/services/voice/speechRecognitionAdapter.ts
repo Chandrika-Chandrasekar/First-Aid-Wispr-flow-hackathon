@@ -296,7 +296,7 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
     }
 
     if (hasNativeStt) {
-      await this.startBrowserSpeechRecognition(language, callbacks, online);
+      await this.startBrowserSpeechRecognition(language, callbacks, online, canUseCloudVoice);
       return;
     }
 
@@ -508,29 +508,15 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
     language: LanguageCode,
     callbacks: SpeechRecognitionCallbacks,
     isOnline: boolean,
+    canUseCloudVoice = false,
+    langOverride?: string,
   ): Promise<void> {
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) return;
 
     callbacks.onStatusChange('requesting_permission');
 
-    if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        stream.getTracks().forEach((track) => track.stop());
-      } catch (err) {
-        const name = err instanceof Error ? err.name : '';
-        const isCaptureErr = name === 'NotFoundError' || name === 'NotReadableError';
-        callbacks.onStatusChange('error');
-        callbacks.onError(
-          'permission_denied',
-          msg(language, isCaptureErr ? 'audio_capture' : 'permission_denied'),
-        );
-        return;
-      }
-    }
-
-    const sttLang = SUPPORTED_LANGUAGES[language].speechRecognitionLang;
+    const sttLang = langOverride || SUPPORTED_LANGUAGES[language].speechRecognitionLang;
 
     // Enable Chrome 139+ on-device speech recognition when offline and an on-device pack is installed.
     let useLocalProcess = false;
@@ -557,7 +543,10 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
       }
 
       let latestFinal = '';
+      let latestInterim = '';
       let lastEmittedFinal = '';
+      let hasError = false;
+      let retryingFallback = false;
 
       rec.onstart = () => {
         this.isListening = true;
@@ -575,20 +564,50 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
             interim += text;
           }
         }
-        if (interim.trim()) {
-          callbacks.onInterimResult(interim.trim());
+        latestInterim = interim.trim();
+        if (latestInterim) {
+          callbacks.onInterimResult(latestInterim);
         }
         const cleanedFinal = latestFinal.trim();
         if (cleanedFinal && cleanedFinal !== lastEmittedFinal) {
           lastEmittedFinal = cleanedFinal;
-          callbacks.onFinalResult(cleanedFinal);
+          callbacks.onFinalResult(cleanedFinal, language);
         }
       };
 
       rec.onerror = (event: SpeechRecognitionErrorEventLike) => {
         this.isListening = false;
-        callbacks.onStatusChange('error');
         const code = event.error;
+
+        // If regional tag (e.g. kn-IN) is rejected by browser, retry once with base tag (kn)
+        if (code === 'language-not-supported' && sttLang !== language && !langOverride) {
+          retryingFallback = true;
+          this.recognition = null;
+          void this.startBrowserSpeechRecognition(
+            language,
+            callbacks,
+            isOnline,
+            canUseCloudVoice,
+            language,
+          );
+          return;
+        }
+
+        // If browser STT cannot reach its service or rejects language while cloud voice is available, fall back seamlessly
+        if (
+          (code === 'network' || code === 'language-not-supported' || code === 'service-not-allowed') &&
+          isOnline &&
+          canUseCloudVoice &&
+          this.isMultilingualRecorderSupported()
+        ) {
+          retryingFallback = true;
+          this.recognition = null;
+          void this.startMultilingualRecorder(language, callbacks);
+          return;
+        }
+
+        hasError = true;
+        callbacks.onStatusChange('error');
         if (code === 'not-allowed' || code === 'service-not-allowed') {
           callbacks.onError('permission_denied', msg(language, 'permission_denied'));
         } else if (code === 'audio-capture') {
@@ -616,6 +635,16 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
 
       rec.onend = () => {
         this.isListening = false;
+        if (retryingFallback) return;
+
+        // Flush any interim Kannada/Hindi/English speech if the engine ended or user tapped Stop before isFinal fired
+        if (!this.abortedManually && !hasError && !lastEmittedFinal) {
+          const fallbackText = (latestFinal || latestInterim).trim();
+          if (fallbackText) {
+            lastEmittedFinal = fallbackText;
+            callbacks.onFinalResult(fallbackText, language);
+          }
+        }
         callbacks.onStatusChange('idle');
       };
 
@@ -685,14 +714,16 @@ export class HybridSpeechRecognitionAdapter implements SpeechRecognitionAdapter 
       }
     }
 
-    this.abortedManually = true;
+    const wasListening = this.isListening;
     this.cleanupRecorderResources();
 
     if (this.recognition) {
       try {
-        if (this.isListening) {
+        if (wasListening) {
+          this.abortedManually = false;
           this.recognition.stop();
         } else {
+          this.abortedManually = true;
           this.recognition.abort();
         }
       } catch {

@@ -800,18 +800,37 @@ export const HospitalsScreen: React.FC<HospitalsScreenProps> = ({
                 </span>
               )}
             </span>
-            <span>
-              {d.sourceLabel}:{' '}
-              {providerUsed === 'google_places'
-                ? 'Google Places API'
-                : providerUsed === 'offline_directory'
-                  ? language === 'kn'
-                    ? 'ಆಫ್‌ಲೈನ್ ತುರ್ತು ಆಸ್ಪತ್ರೆ ಪಟ್ಟಿ'
-                    : language === 'hi'
-                      ? 'ऑफ़लाइन आपातकालीन निर्देशिका'
-                      : 'Offline Emergency Directory'
-                  : 'OpenStreetMap'}{' '}
-              · {d.foundLabel} {hospitals.length}
+            <span className="flex flex-wrap items-center gap-2.5">
+              <span>
+                {d.sourceLabel}:{' '}
+                {providerUsed === 'google_places'
+                  ? 'Google Places API'
+                  : providerUsed === 'offline_directory'
+                    ? language === 'kn'
+                      ? 'ಆಫ್‌ಲೈನ್ ತುರ್ತು ಆಸ್ಪತ್ರೆ ಪಟ್ಟಿ'
+                      : language === 'hi'
+                        ? 'ऑफ़लाइन आपातकालीन निर्देशिका'
+                        : 'Offline Emergency Directory'
+                    : 'OpenStreetMap'}{' '}
+                · {d.foundLabel} {hospitals.length}
+              </span>
+              {isOnline && (
+                <a
+                  href={`https://www.google.com/maps/search/hospitals/@${coords.lat},${coords.lng},14z`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-bold text-teal-800 hover:underline"
+                >
+                  <span>
+                    {language === 'kn'
+                      ? 'Google Maps ನಲ್ಲಿ ನೋಡಿ'
+                      : language === 'hi'
+                        ? 'Google Maps में देखें'
+                        : 'View in Google Maps'}
+                  </span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
             </span>
           </div>
 

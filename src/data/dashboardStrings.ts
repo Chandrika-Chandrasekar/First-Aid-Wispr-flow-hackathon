@@ -11,7 +11,8 @@ export interface DashboardStrings {
     closeMenu: string;
   };
   home: {
-    autoDetectActive: string;
+    futureEnhancementsTitle: string;
+    futureEnhancementsText: string;
     requestingMic: string;
     transcribingVoice: string;
     matchingProtocol: string;
@@ -270,7 +271,9 @@ export const DASHBOARD_STRINGS: Record<LanguageCode, DashboardStrings> = {
       closeMenu: 'Close menu',
     },
     home: {
-      autoDetectActive: 'Auto-detects English, ಕನ್ನಡ & हिन्दी voice',
+      futureEnhancementsTitle: 'Future Enhancements',
+      futureEnhancementsText:
+        'Automatic cross-language voice auto-detection (detecting English, ಕನ್ನಡ & हिन्दी automatically without manual language switching) and expansion to additional Indian languages.',
       requestingMic: 'Requesting microphone permission…',
       transcribingVoice: 'Understanding your voice…',
       matchingProtocol: 'Matching first-aid protocol…',
@@ -484,7 +487,7 @@ export const DASHBOARD_STRINGS: Record<LanguageCode, DashboardStrings> = {
       diagnosticsTitle: 'Device Speech & Offline Diagnostics',
       sttTitle: 'Speech Recognition (Voice Input)',
       sttSupportedText:
-        'Supported (auto-detects English, Kannada & Hindi voice when online).',
+        'Supported for the selected language (automatic cross-language voice auto-detection planned under Future Enhancements).',
       sttUnsupportedText:
         'Not supported in this browser; text input and quick visual tap cards are active.',
       ttsTitle: 'Text-to-Speech Voices',
@@ -555,7 +558,9 @@ export const DASHBOARD_STRINGS: Record<LanguageCode, DashboardStrings> = {
       closeMenu: 'ಮೆನು ಮುಚ್ಚಿ',
     },
     home: {
-      autoDetectActive: 'English, ಕನ್ನಡ ಮತ್ತು हिन्दी ಧ್ವನಿಯನ್ನು ಸ್ವಯಂ ಗುರುತಿಸುತ್ತದೆ',
+      futureEnhancementsTitle: 'ಭವಿಷ್ಯದ ಸುಧಾರಣೆಗಳು',
+      futureEnhancementsText:
+        'ಭಾಷೆಯನ್ನು ಮುಂಚಿತವಾಗಿ ಆಯ್ಕೆ ಮಾಡದೆಯೇ English, ಕನ್ನಡ ಮತ್ತು हिन्दी ಧ್ವನಿಯನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಗುರುತಿಸುವ ಸೌಲಭ್ಯ ಹಾಗೂ ಇತರ ಭಾರತೀಯ ಭಾಷೆಗಳ ಸೇರ್ಪಡೆ.',
       requestingMic: 'ಮೈಕ್ರೊಫೋನ್ ಅನುಮತಿ ಕೇಳುತ್ತಿದೆ…',
       transcribingVoice: 'ನಿಮ್ಮ ಧ್ವನಿಯನ್ನು ಅರ್ಥೈಸುತ್ತಿದೆ…',
       matchingProtocol: 'ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ಕ್ರಮವನ್ನು ಹುಡುಕುತ್ತಿದೆ…',
@@ -767,7 +772,8 @@ export const DASHBOARD_STRINGS: Record<LanguageCode, DashboardStrings> = {
       largeTextSub: 'ಹಿರಿಯ ನಾಗರಿಕರಿಗೆ ಓದಲು ಸುಲಭವಾಗುವಂತೆ ದೊಡ್ಡ ಪಠ್ಯ',
       diagnosticsTitle: 'ಸಾಧನದ ಧ್ವನಿ ಮತ್ತು ಆಫ್‌ಲೈನ್ ಸ್ಥಿತಿ',
       sttTitle: 'ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆ (Speech Input)',
-      sttSupportedText: 'ಲಭ್ಯವಿದೆ (ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ English, ಕನ್ನಡ ಮತ್ತು हिन्दी ಸ್ವಯಂ ಗುರುತಿಸುತ್ತದೆ).',
+      sttSupportedText:
+        'ಆಯ್ಕೆ ಮಾಡಿದ ಭಾಷೆಯಲ್ಲಿ ಲಭ್ಯವಿದೆ (ಸ್ವಯಂ-ಭಾಷಾ ಗುರುತಿಸುವಿಕೆ ಭವಿಷ್ಯದ ಸುಧಾರಣೆಗಳಲ್ಲಿ ಸೇರಲಿದೆ).',
       sttUnsupportedText: 'ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ; ಟೈಪಿಂಗ್ ಮತ್ತು ಕಾರ್ಡ್‌ಗಳು ಸಕ್ರಿಯವಾಗಿವೆ.',
       ttsTitle: 'ಧ್ವನಿ ಔಟ್‌ಪುಟ್ (Text-to-Speech)',
       voiceReadyOnline: 'AI ಧ್ವನಿ ಸಿದ್ಧವಾಗಿದೆ (ಆನ್‌ಲೈನ್) / ಸಾಧನ TTS',
@@ -835,7 +841,9 @@ export const DASHBOARD_STRINGS: Record<LanguageCode, DashboardStrings> = {
       closeMenu: 'मेनू बंद करें',
     },
     home: {
-      autoDetectActive: 'English, ಕನ್ನಡ और हिन्दी आवाज़ अपने आप पहचानता है',
+      futureEnhancementsTitle: 'भविष्य के सुधार',
+      futureEnhancementsText:
+        'भाषा चुने बिना English, ಕನ್ನಡ और हिन्दी आवाज़ को अपने आप पहचानने की सुविधा और अन्य भारतीय भाषाओं का विस्तार।',
       requestingMic: 'माइक्रोफ़ोन अनुमति मांगी जा रही है…',
       transcribingVoice: 'आपकी आवाज़ समझी जा रही है…',
       matchingProtocol: 'सही प्राथमिक चिकित्सा प्रोटोकॉल ढूंढा जा रहा है…',
@@ -1047,7 +1055,8 @@ export const DASHBOARD_STRINGS: Record<LanguageCode, DashboardStrings> = {
       largeTextSub: 'बुजुर्गों और तनाव की स्थिति में आसान पठनीयता',
       diagnosticsTitle: 'डिवाइस आवाज़ और ऑफ़लाइन स्थिति',
       sttTitle: 'वॉइस पहचान (बोलकर इनपुट)',
-      sttSupportedText: 'समर्थित (ऑनलाइन होने पर English, ಕನ್ನಡ और हिन्दी अपने आप पहचानता है)।',
+      sttSupportedText:
+        'चुनी हुई भाषा के लिए समर्थित (स्वचालित भाषा पहचान भविष्य के सुधारों में जोड़ी जाएगी)।',
       sttUnsupportedText: 'इस ब्राउज़र में उपलब्ध नहीं; लिखकर और कार्ड से चुनने का विकल्प सक्रिय है।',
       ttsTitle: 'टेक्स्ट-टू-स्पीच आवाज़ें',
       voiceReadyOnline: 'AI आवाज़ तैयार (ऑनलाइन) / डिवाइस TTS',

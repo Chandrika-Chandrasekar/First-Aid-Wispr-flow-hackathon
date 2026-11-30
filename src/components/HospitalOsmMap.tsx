@@ -209,7 +209,7 @@ export const HospitalOsmMap: React.FC<HospitalOsmMapProps> = ({
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-full bg-red-700 inline-block border border-white shadow-xs" />
-            #1–{Math.min(hospitals.length, 25)}
+            #1–{Math.min(hospitals.length, 40)}
           </span>
         </div>
       </div>

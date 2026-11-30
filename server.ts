@@ -111,19 +111,25 @@ function roundDistanceKm(km: number): number {
 }
 
 const EXCLUDED_SUBFACILITY_RE =
-  /\b(parking|car\s*park|bike\s*stand|bus\s*stop|bus\s*stand|metro\s*station|railway\s*station|entrance|exit\s*gate|main\s*gate|security\s*gate|canteen|cafeteria|hostel|mess|atm|petrol|fuel|temple|church|mosque|school|chemist|medical\s*store|pharmacy\s*only|blood\s*bank\s*office)\b/i;
+  /\b(parking|car\s*park|bike\s*stand|bus\s*stop|bus\s*stand|metro\s*station|railway\s*station|entrance|exit\s*gate|main\s*gate|security\s*gate|canteen|cafeteria|hostel|mess|atm|petrol|fuel|temple|church|mosque|school|chemist|medical\s*store|pharmacy\s*only|blood\s*bank\s*office|veterinary|animal\s*hospital|pet\s*clinic|dental\s*clinic|dental\s*care|diagnostics?|diagnostic\s*lab|pathology|scan\s*cent(?:er|re)|optical|optician|hydrotherapy|wellness|spa|salon|gym)\b/i;
 
 const HOSPITAL_NAME_RE =
-  /\b(hospital|medical\s*college|nursing\s*home|trauma|cardiac|heart\s*institute|eye\s*hospital|maternity|children'?s\s*hospital|multispecial|super\s*special|general\s*hospital|government\s*hospital|taluk\s*hospital|district\s*hospital|ayurveda\s*hospital|esi\s*hospital|phc|chc|health\s*centre|health\s*center|infirmary|medical\s*centre|medical\s*center)\b/i;
+  /\b(hospitals?|medical\s*college|medical\s*sciences|health\s*city|nursing\s*home|trauma|cardiac|heart\s*institute|eye\s*hospital|maternity|children'?s\s*hospital|multispecial\w*|multi\s*special\w*|super\s*special\w*|general\s*hospital|government\s*hospital|taluk\s*hospital|district\s*hospital|ayurveda\s*hospital|esi\w*\s*hospital|phc|chc|health\s*centre|health\s*center|infirmary|medical\s*centre|medical\s*center|apollo|manipal|fortis|narayana\s*health|aster|sakra|cloudnine|rainbow\s*children|nimhans|kidwai|jayadeva|hcg|columbia\s*asia|kauvery|vikram|sparsh)\b/i;
 
-const CLINIC_NAME_RE = /\b(clinic|polyclinic|dispensary|dental|diagnostics|fertility|ent\s*centre)\b/i;
+const CLINIC_NAME_RE = /\b(clinics?|polyclinics?|dispensary|ent\s*centre|emergency\s*ward|surgery\s*center|surgical)\b/i;
 
 function isExcludedFacilityName(name: string): boolean {
   if (!name.trim()) return true;
-  if (EXCLUDED_SUBFACILITY_RE.test(name) && !/\bhospital\b/i.test(name.replace(EXCLUDED_SUBFACILITY_RE, ''))) {
+  if (/\b(veterinary|animal\s*hospital|pet\s*clinic|dental|hydrotherapy|wellness|spa|parking|bus\s*stop|gate)\b/i.test(name)) {
     return true;
   }
-  if (/\bparking\b/i.test(name) || /\bbus\s*stop\b/i.test(name) || /\bgate\b/i.test(name)) {
+  if (
+    /\b(diagnostics?|pathology|scan\s*cent(?:er|re)|optical|optician)\b/i.test(name) &&
+    !/\bhospitals?\b/i.test(name)
+  ) {
+    return true;
+  }
+  if (EXCLUDED_SUBFACILITY_RE.test(name) && !/\bhospital\b/i.test(name.replace(EXCLUDED_SUBFACILITY_RE, ''))) {
     return true;
   }
   return false;
@@ -364,13 +370,13 @@ ${JSON.stringify(entries)}`,
 
 function parseHostname(rawUrlOrHost: string | undefined): string | null {
   if (!rawUrlOrHost) return null;
-  const trimmed = rawUrlOrHost.split(',')[0]?.trim() || '';
+  const trimmed = rawUrlOrHost.trim();
   if (!trimmed) return null;
   try {
     if (trimmed.includes('://')) {
-      return new URL(trimmed).hostname.toLowerCase();
+      return new URL(trimmed).host.toLowerCase();
     }
-    return trimmed.replace(/:\d+$/, '').toLowerCase();
+    return trimmed.split(',')[0].trim().toLowerCase();
   } catch {
     return null;
   }
@@ -738,6 +744,136 @@ ${catalogText}`;
     });
   });
 
+  function splitTtsChunks(input: string, maxLen = 175): string[] {
+    const clean = input.replace(/\s+/g, ' ').trim();
+    if (!clean) return [];
+    if (clean.length <= maxLen) return [clean];
+
+    const sentences = clean.split(/(?<=[।.!?:\n])\s+/);
+    const chunks: string[] = [];
+    let current = '';
+
+    const pushChunk = (part: string) => {
+      const trimmed = part.trim();
+      if (!trimmed) return;
+      if (trimmed.length <= maxLen) {
+        chunks.push(trimmed);
+        return;
+      }
+      const words = trimmed.split(/\s+/);
+      let line = '';
+      for (const word of words) {
+        if (!line) {
+          if (word.length <= maxLen) {
+            line = word;
+          } else {
+            for (let i = 0; i < word.length; i += maxLen) {
+              chunks.push(word.slice(i, i + maxLen));
+            }
+          }
+        } else if (line.length + 1 + word.length <= maxLen) {
+          line += ` ${word}`;
+        } else {
+          chunks.push(line);
+          line = word;
+        }
+      }
+      if (line) chunks.push(line);
+    };
+
+    for (const sentence of sentences) {
+      if (!current) {
+        if (sentence.length <= maxLen) {
+          current = sentence;
+        } else {
+          pushChunk(sentence);
+        }
+      } else if (current.length + 1 + sentence.length <= maxLen) {
+        current += ` ${sentence}`;
+      } else {
+        chunks.push(current);
+        if (sentence.length <= maxLen) {
+          current = sentence;
+        } else {
+          current = '';
+          pushChunk(sentence);
+        }
+      }
+    }
+    if (current) chunks.push(current);
+    return chunks;
+  }
+
+  async function synthesizeFallbackSpeech(
+    text: string,
+    language: 'en' | 'kn' | 'hi',
+  ): Promise<{ audioBase64: string; mimeType: string } | null> {
+    const chunks = splitTtsChunks(text, 175);
+    if (chunks.length === 0) return null;
+
+    const buffers: Buffer[] = [];
+    for (const chunk of chunks) {
+      const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(language)}&q=${encodeURIComponent(chunk)}`;
+      const upstream = await fetch(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36',
+          Referer: 'https://translate.google.com/',
+        },
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!upstream.ok) {
+        throw new Error(`Fallback TTS upstream HTTP ${upstream.status}`);
+      }
+      const arr = await upstream.arrayBuffer();
+      if (arr.byteLength > 0) {
+        buffers.push(Buffer.from(arr));
+      }
+    }
+
+    if (buffers.length === 0) return null;
+    if (buffers.length === 1) {
+      return {
+        audioBase64: buffers[0].toString('base64'),
+        mimeType: 'audio/mpeg',
+      };
+    }
+
+    const id = `pv_tts_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const tmpFiles: string[] = [];
+    const listPath = path.join(os.tmpdir(), `${id}_list.txt`);
+    const outPath = path.join(os.tmpdir(), `${id}_out.mp3`);
+    try {
+      for (let i = 0; i < buffers.length; i += 1) {
+        const p = path.join(os.tmpdir(), `${id}_${i}.mp3`);
+        await fs.writeFile(p, buffers[i]);
+        tmpFiles.push(p);
+      }
+      await fs.writeFile(listPath, tmpFiles.map((f) => `file '${f}'`).join('\n'));
+      await execFileAsync(
+        'ffmpeg',
+        ['-y', '-f', 'concat', '-safe', '0', '-i', listPath, '-c', 'copy', outPath],
+        { timeout: 6000 },
+      );
+      const joined = await fs.readFile(outPath);
+      if (joined.length > 0) {
+        return {
+          audioBase64: joined.toString('base64'),
+          mimeType: 'audio/mpeg',
+        };
+      }
+    } catch {
+      return {
+        audioBase64: Buffer.concat(buffers).toString('base64'),
+        mimeType: 'audio/mpeg',
+      };
+    } finally {
+      for (const f of [...tmpFiles, listPath, outPath]) {
+        await fs.unlink(f).catch(() => {});
+      }
+    }
+    return null;
+  }
+
   app.post('/api/voice/tts', async (req: Request, res: Response) => {
     const body =
       req.body && typeof req.body === 'object' && !Array.isArray(req.body)
@@ -751,15 +887,7 @@ ${catalogText}`;
       return;
     }
 
-    const ai = getGeminiClient();
-    if (!ai) {
-      res.status(503).json({
-        error: 'Gemini API key not set on the server.',
-        code: 'GEMINI_NOT_CONFIGURED',
-      });
-      return;
-    }
-
+    const ai = getGeminiClient('v1beta');
     const styleByLang: Record<'en' | 'kn' | 'hi', string> = {
       en: 'Calm, clear, steady, reassuring medical first-aid assistant speaking in clear Indian English.',
       kn: 'Calm, clear, steady, reassuring medical first-aid assistant speaking naturally in clear Kannada (ಕನ್ನಡ).',
@@ -769,63 +897,80 @@ ${catalogText}`;
     const ttsModels = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'] as const;
     let lastTtsError = 'TTS generation failed';
 
-    for (const ttsModel of ttsModels) {
-      try {
-        const response = await ai.models.generateContent({
-          model: ttsModel,
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                {
-                  text,
-                  speechMetadata: {
-                    style: styleByLang[language],
+    if (ai) {
+      for (const ttsModel of ttsModels) {
+        try {
+          const response = await ai.models.generateContent({
+            model: ttsModel,
+            contents: [
+              {
+                role: 'user',
+                parts: [
+                  {
+                    text,
+                    speechMetadata: {
+                      style: styleByLang[language],
+                    },
                   },
+                ],
+              },
+            ],
+            config: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName: 'Kore' },
                 },
-              ],
-            },
-          ],
-          config: {
-            responseModalities: ['AUDIO'],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: { voiceName: 'Kore' },
               },
             },
-          },
-        });
+          });
 
-        const part = response.candidates?.[0]?.content?.parts?.[0];
-        const base64Audio = part?.inlineData?.data;
-        const mimeType = part?.inlineData?.mimeType || 'audio/wav';
+          const part = response.candidates?.[0]?.content?.parts?.[0];
+          const base64Audio = part?.inlineData?.data;
+          const mimeType = part?.inlineData?.mimeType || 'audio/wav';
 
-        if (!base64Audio) {
-          lastTtsError = 'No audio returned by speech synthesizer.';
-          continue;
+          if (!base64Audio) {
+            lastTtsError = 'No audio returned by speech synthesizer.';
+            continue;
+          }
+
+          res.json({
+            audioBase64: base64Audio,
+            mimeType,
+            language,
+          });
+          return;
+        } catch (error) {
+          lastTtsError = error instanceof Error ? error.message : 'TTS generation failed';
+          const isRetryable =
+            lastTtsError.includes('429') ||
+            lastTtsError.includes('RESOURCE_EXHAUSTED') ||
+            lastTtsError.includes('503') ||
+            lastTtsError.includes('UNAVAILABLE');
+          if (!isRetryable) break;
         }
-
-        res.json({
-          audioBase64: base64Audio,
-          mimeType,
-          language,
-        });
-        return;
-      } catch (error) {
-        lastTtsError = error instanceof Error ? error.message : 'TTS generation failed';
-        const isRetryable =
-          lastTtsError.includes('429') ||
-          lastTtsError.includes('RESOURCE_EXHAUSTED') ||
-          lastTtsError.includes('503') ||
-          lastTtsError.includes('UNAVAILABLE');
-        if (!isRetryable) break;
       }
     }
 
-    console.error('Gemini TTS upstream error:', lastTtsError);
+    try {
+      const fallback = await synthesizeFallbackSpeech(text, language);
+      if (fallback) {
+        res.json({
+          audioBase64: fallback.audioBase64,
+          mimeType: fallback.mimeType,
+          language,
+        });
+        return;
+      }
+    } catch (fallbackErr) {
+      lastTtsError =
+        fallbackErr instanceof Error ? fallbackErr.message : lastTtsError;
+    }
+
+    console.error('TTS synthesis error:', lastTtsError);
     res.status(502).json({
       error: 'Speech synthesis service temporarily unavailable.',
-      code: 'GEMINI_TTS_ERROR',
+      code: 'TTS_UNAVAILABLE',
     });
   });
 
@@ -865,7 +1010,7 @@ ${catalogText}`;
       return;
     }
 
-    const ai = getGeminiClient();
+    const ai = getGeminiClient('v1beta');
     if (!ai) {
       res.status(503).json({
         error: 'Gemini API key not set on the server.',
@@ -878,54 +1023,38 @@ ${catalogText}`;
       const normalized = await normalizeAudioToWavBase64(audioBase64, mimeType);
 
       let transcript = '';
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        try {
-          const response = await ai.models.generateContent({
-            model: 'gemini-3.5-transcribe',
-            contents: {
-              parts: [
-                {
-                  inlineData: {
-                    mimeType: normalized.mimeType,
-                    data: normalized.data,
-                  },
+      try {
+        const response = await ai.models.generateContent({
+          model: 'gemini-3.5-transcribe',
+          contents: {
+            parts: [
+              {
+                inlineData: {
+                  mimeType: normalized.mimeType,
+                  data: normalized.data,
                 },
-                {
-                  text: 'Transcribe the spoken audio verbatim in the exact language spoken (Kannada, Hindi, or English). Always write Kannada in Kannada script (ಕನ್ನಡ) and Hindi in Devanagari script (हिन्दी). Do not translate and do not romanize Kannada or Hindi into English letters. Output only the spoken transcript text, or empty string if silent.',
-                },
-              ],
-            },
-          });
-          transcript = (response.text || '').trim();
-          break;
-        } catch (err) {
-          const msgStr = err instanceof Error ? err.message : '';
-          const transient =
-            msgStr.includes('429') || msgStr.includes('503') || msgStr.includes('UNAVAILABLE');
-          if (attempt === 0 && transient) {
-            await new Promise((r) => setTimeout(r, 400));
-            continue;
-          }
-          break;
-        }
+              },
+              {
+                text: 'Transcribe the spoken audio verbatim in the exact language spoken (Kannada, Hindi, or English). Always write Kannada in Kannada script (ಕನ್ನಡ) and Hindi in Devanagari script (हिन्दी). Do not translate and do not romanize Kannada or Hindi into English letters. Output only the spoken transcript text, or empty string if silent.',
+              },
+            ],
+          },
+        });
+        transcript = (response.text || '').trim();
+      } catch {
+        // Fall through to multimodal Gemini audio verification below
       }
 
       let detectedLanguage: 'en' | 'kn' | 'hi' = preferredLanguage;
-      const looksRomanizedIndic =
-        /\b(rakta|benki|usiru|haavu|apaghata|sahaya|kannada|nanna|nanage|tumba|maadi|novu|khoon|beh raha|saans|saamp|behosh|madad|hindi|mere|meri)\b/i.test(
-          transcript,
-        );
 
       if (/[\u0C80-\u0CFF]/.test(transcript)) {
         detectedLanguage = 'kn';
       } else if (/[\u0900-\u097F]/.test(transcript)) {
         detectedLanguage = 'hi';
-      } else if (transcript.length > 0 && preferredLanguage === 'en' && !looksRomanizedIndic) {
-        detectedLanguage = 'en';
       } else {
-        // Verify audio directly with multimodal Gemini when output is empty, non-English preference got Latin text,
-        // or Romanized Indic words were detected.
-        const verifyAi = ai;
+        // Verify audio directly with multimodal Gemini when output is Latin, Romanized, or empty,
+        // catching Romanized Kannada/Hindi, misheard non-English speech, or transcribe 429/503s.
+        const verifyAi = getGeminiClient() || ai;
         const verifyModels = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'] as const;
         let verified = false;
         let lastVerifyError: unknown = null;
@@ -1023,13 +1152,9 @@ Never force Kannada or Hindi speech into English words. Return an empty string "
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Audio transcription failed';
       console.error('Gemini transcription upstream error:', message);
-      const isRateLimited =
-        message.includes('429') || message.includes('RESOURCE_EXHAUSTED') || message.includes('quota');
-      res.status(isRateLimited ? 429 : 502).json({
-        error: isRateLimited
-          ? 'Audio transcription rate limit reached. Please retry shortly.'
-          : 'Audio transcription service temporarily unavailable.',
-        code: isRateLimited ? 'GEMINI_RATE_LIMITED' : 'GEMINI_TRANSCRIBE_ERROR',
+      res.status(502).json({
+        error: 'Audio transcription service temporarily unavailable.',
+        code: 'GEMINI_TRANSCRIBE_ERROR',
       });
     }
   });
@@ -1312,11 +1437,18 @@ Never force Kannada or Hindi speech into English words. Return an empty string "
       name
         .toLowerCase()
         .replace(/[^a-z0-9\u0900-\u097f\u0c80-\u0cff]/g, '')
-        .slice(0, 28);
+        .slice(0, 32);
+
+    const stripGenericFacilityWords = (name: string) =>
+      name
+        .toLowerCase()
+        .replace(/\b(hospitals?|clinics?|centres?|centers?|medical|multispecial\w*|superspecial\w*|special\w*|private|limited|pvt|ltd|nursing\s*home)\b/g, '')
+        .replace(/[^a-z0-9\u0900-\u097f\u0c80-\u0cff]/g, '')
+        .slice(0, 24);
 
     const sortAndDedupeCandidates = (
       candidates: Array<{ exactKm: number; item: HospitalResponseItem }>,
-      limit = 20,
+      limit = 40,
     ): HospitalResponseItem[] => {
       candidates.sort((a, b) => {
         if (Math.abs(a.exactKm - b.exactKm) < 0.04 && a.item.facilityType !== b.item.facilityType) {
@@ -1325,28 +1457,49 @@ Never force Kannada or Hindi speech into English words. Return an empty string "
         return a.exactKm - b.exactKm;
       });
 
-      const kept: HospitalResponseItem[] = [];
+      const deduped: Array<{ exactKm: number; item: HospitalResponseItem }> = [];
       const seenKeys = new Set<string>();
       for (const candidate of candidates) {
-        if (candidate.exactKm > radiusKm + 0.15) continue;
+        if (candidate.exactKm > radiusKm + 0.25) continue;
         const nameKey = normalizeNameKey(candidate.item.name);
+        const coreKey = stripGenericFacilityWords(candidate.item.name);
         const geoBucket = `${candidate.item.lat.toFixed(3)}_${candidate.item.lng.toFixed(3)}`;
         const exactKey = `${nameKey}_${geoBucket}`;
         if (seenKeys.has(exactKey)) continue;
-        // Skip duplicate POI within ~75m with nearly identical name
-        const closeDuplicate = kept.some(
-          (existing) =>
-            haversineKmExact(existing.lat, existing.lng, candidate.item.lat, candidate.item.lng) < 0.08 &&
-            (normalizeNameKey(existing.name) === nameKey ||
-              normalizeNameKey(existing.name).includes(nameKey) ||
-              nameKey.includes(normalizeNameKey(existing.name))),
-        );
+
+        const closeDuplicate = deduped.some(({ item: existing }) => {
+          if (haversineKmExact(existing.lat, existing.lng, candidate.item.lat, candidate.item.lng) >= 0.08) {
+            return false;
+          }
+          const exNameKey = normalizeNameKey(existing.name);
+          if (exNameKey === nameKey) return true;
+          const exCoreKey = stripGenericFacilityWords(existing.name);
+          if (coreKey.length >= 4 && exCoreKey.length >= 4) {
+            return exCoreKey === coreKey || exCoreKey.includes(coreKey) || coreKey.includes(exCoreKey);
+          }
+          return false;
+        });
         if (closeDuplicate) continue;
         seenKeys.add(exactKey);
-        kept.push(candidate.item);
-        if (kept.length >= limit) break;
+        deduped.push(candidate);
       }
-      return kept;
+
+      if (deduped.length <= limit) {
+        return deduped.map((d) => d.item);
+      }
+
+      // Ensure real hospitals aren't crowded out by tiny clinics when >40 facilities exist nearby
+      const hospitalsOnly = deduped.filter((d) => d.item.facilityType === 'hospital');
+      const clinicsOnly = deduped.filter((d) => d.item.facilityType !== 'hospital');
+      const clinicCap = Math.max(0, limit - hospitalsOnly.length);
+      const selected = [
+        ...hospitalsOnly.slice(0, limit),
+        ...clinicsOnly.slice(0, Math.max(clinicCap, Math.min(8, limit - Math.min(hospitalsOnly.length, limit - 8)))),
+      ]
+        .slice(0, limit)
+        .sort((a, b) => a.exactKm - b.exactKm);
+
+      return selected.map((d) => d.item);
     };
 
     const fetchOverpassCandidates = async (): Promise<Array<{ exactKm: number; item: HospitalResponseItem }>> => {
@@ -1451,16 +1604,15 @@ out center 200;`;
     };
 
     const fetchPhotonCandidates = async (): Promise<Array<{ exactKm: number; item: HospitalResponseItem }>> => {
-      const boxRadiusMeters = Math.min(radiusMeters, 6000);
+      const boxRadiusMeters = Math.min(radiusMeters, 8000);
       const dLat = boxRadiusMeters / 111320;
       const cosLat = Math.max(Math.cos((lat * Math.PI) / 180), 0.1);
       const dLng = boxRadiusMeters / (111320 * cosLat);
       const bbox = `${(lng - dLng).toFixed(5)},${(lat - dLat).toFixed(5)},${(lng + dLng).toFixed(5)},${(lat + dLat).toFixed(5)}`;
 
       const queries = [
-        `https://photon.komoot.io/api/?q=hospital&lat=${lat}&lon=${lng}&bbox=${bbox}&limit=40`,
-        `https://photon.komoot.io/api/?q=centre&osm_tag=amenity:hospital&lat=${lat}&lon=${lng}&bbox=${bbox}&limit=25`,
-        `https://photon.komoot.io/api/?q=nursing&osm_tag=amenity:hospital&lat=${lat}&lon=${lng}&bbox=${bbox}&limit=20`,
+        `https://photon.komoot.io/api/?q=hospital&lat=${lat}&lon=${lng}&bbox=${bbox}&limit=50`,
+        `https://photon.komoot.io/api/?q=a&osm_tag=amenity:hospital&lat=${lat}&lon=${lng}&bbox=${bbox}&limit=50`,
       ];
 
       interface PhotonFeature {
@@ -1604,41 +1756,27 @@ out center 200;`;
     const fetchSpatialNominatimCandidates = async (): Promise<
       Array<{ exactKm: number; item: HospitalResponseItem }>
     > => {
-      // Tier 0: Immediate 850m street ring around user's pin using OSM tag [hospital]
-      // Tier 1: 4 overlapping quadrant boxes (NW, NE, SW, SE) covering ~2.3km around user's pin
-      //         so dense urban neighborhoods don't truncate local hospitals at limit=40!
-      const quadOffsetMeters = radiusMeters <= 2500 ? 650 : 950;
-      const quadHalfBoxMeters = radiusMeters <= 2500 ? 950 : 1350;
+      // Scale quadrant boxes across the active radius AND include healthcare=hospital + free-text hospital searches
+      const quadOffsetMeters = Math.max(650, Math.round(radiusMeters * 0.45));
+      const quadHalfBoxMeters = Math.max(950, Math.round(radiusMeters * 0.6));
       const dLatOff = quadOffsetMeters / 111320;
       const cosLat = Math.max(Math.cos((lat * Math.PI) / 180), 0.1);
       const dLngOff = quadOffsetMeters / (111320 * cosLat);
 
       const primaryTasks: Array<Promise<NominatimItem[]>> = [
-        fetchNominatimBox('[hospital]', lat, lng, 850, 40),
+        fetchNominatimBox('[hospital]', lat, lng, 1200, 40),
         fetchNominatimBox('[hospital]', lat + dLatOff, lng - dLngOff, quadHalfBoxMeters, 40),
         fetchNominatimBox('[hospital]', lat + dLatOff, lng + dLngOff, quadHalfBoxMeters, 40),
         fetchNominatimBox('[hospital]', lat - dLatOff, lng - dLngOff, quadHalfBoxMeters, 40),
         fetchNominatimBox('[hospital]', lat - dLatOff, lng + dLngOff, quadHalfBoxMeters, 40),
+        fetchNominatimBox('[healthcare=hospital]', lat, lng, radiusMeters, 40),
+        fetchNominatimBox('hospital', lat, lng, radiusMeters, 50),
+        fetchNominatimBox('[clinic]', lat, lng, Math.min(radiusMeters, 3000), 30),
+        fetchNominatimBox('nursing home', lat, lng, Math.min(radiusMeters, 3000), 20),
       ];
-
-      if (radiusMeters > 3000) {
-        primaryTasks.push(fetchNominatimBox('[hospital]', lat, lng, radiusMeters, 40));
-      }
 
       const primaryResults = await Promise.all(primaryTasks);
       const allRawItems: NominatimItem[] = primaryResults.flat();
-
-      // If fewer than 10 named hospitals found in immediate neighborhood, also check clinics & nursing homes nearby
-      const namedCount = new Set(
-        allRawItems.filter((item) => Boolean(item.name?.trim())).map((item) => item.place_id),
-      ).size;
-      if (namedCount < 10) {
-        const extraBatches = await Promise.all([
-          fetchNominatimBox('[clinic]', lat, lng, Math.min(radiusMeters, 2500), 25),
-          fetchNominatimBox('nursing home', lat, lng, Math.min(radiusMeters, 2500), 20),
-        ]);
-        allRawItems.push(...extraBatches.flat());
-      }
 
       const seenPlaceIds = new Set<number>();
       return allRawItems
@@ -1659,10 +1797,15 @@ out center 200;`;
           if (!rawName || isExcludedFacilityName(rawName)) return null;
           const itemClass = item.class?.toLowerCase();
           const itemType = item.type?.toLowerCase();
+          const isHighwayOrAdmin = itemClass === 'highway' || itemClass === 'boundary' || itemClass === 'place' || itemClass === 'railway';
+          if (isHighwayOrAdmin) return null;
+
           const isMedicalTag =
             itemClass === 'healthcare' ||
             (itemClass === 'amenity' &&
               ['hospital', 'clinic', 'doctors', 'nursing_home'].includes(itemType || '')) ||
+            itemType === 'hospital' ||
+            itemType === 'clinic' ||
             tags.healthcare != null;
 
           if (!isMedicalTag && !HOSPITAL_NAME_RE.test(rawName) && !CLINIC_NAME_RE.test(rawName)) {
@@ -1715,7 +1858,7 @@ out center 200;`;
       ];
 
       if (combined.length > 0 || overpassRes.status === 'fulfilled' || nominatimRes.status === 'fulfilled' || photonRes.status === 'fulfilled') {
-        const sortedHospitals = sortAndDedupeCandidates(combined, 25);
+        const sortedHospitals = sortAndDedupeCandidates(combined, 40);
         const hospitals = await applyLocalization(sortedHospitals);
         saveCacheAndRespond({ provider: 'openstreetmap', hospitals });
         return;

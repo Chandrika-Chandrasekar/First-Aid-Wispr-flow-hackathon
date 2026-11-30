@@ -283,7 +283,7 @@ export default function App() {
 
   // Quietly cache active protocol steps in IndexedDB while online so Kannada/Hindi/English audio also works offline
   useEffect(() => {
-    if (activeScreen !== 'voice' || !isOnline || !geminiConfigured) return;
+    if (activeScreen !== 'voice' || !isOnline) return;
     if (language !== 'kn' && language !== 'hi' && speechSynthesisAdapter.hasNativeVoiceForLanguage(language)) {
       return;
     }
@@ -302,7 +302,7 @@ export default function App() {
       p.doNotDo[language].forEach((rule, dIdx) => {
         texts.push(dIdx === 0 ? `${dv.doNotDoIntroVoice} ${rule}` : rule);
       });
-      void speechSynthesisAdapter.prefetchTexts?.(texts, language, geminiConfigured);
+      void speechSynthesisAdapter.prefetchTexts?.(texts, language, geminiConfigured ?? undefined);
     }, 2500);
     return () => window.clearTimeout(timer);
   }, [activeScreen, isOnline, geminiConfigured, protocolId, language]);

@@ -614,4 +614,160 @@ describe('Offline Speech Synthesis & Strict Non-Substitution', () => {
       }
     }
   });
+
+  it('plays Kannada server TTS online even when geminiConfigured is false', async () => {
+    const { HybridSpeechSynthesisAdapter } = await import(
+      '../voice/speechSynthesisAdapter'
+    );
+
+    const originalWindow = (globalThis as unknown as { window?: unknown }).window;
+    const originalAudio = (globalThis as unknown as { Audio?: unknown }).Audio;
+    const originalFetch = globalThis.fetch;
+
+    const fetchedUrls: string[] = [];
+    let playedSrc = '';
+
+    class MockAudio {
+      src: string;
+      playbackRate = 1;
+      paused = false;
+      currentTime = 0;
+      onplay: (() => void) | null = null;
+      onended: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor(src: string) {
+        this.src = src;
+      }
+      async play() {
+        playedSrc = this.src;
+        this.onplay?.();
+        this.onended?.();
+      }
+      pause() {
+        this.paused = true;
+      }
+    }
+
+    (globalThis as unknown as { Audio: unknown }).Audio = MockAudio;
+    (globalThis as unknown as { window: unknown }).window = {
+      setTimeout: globalThis.setTimeout.bind(globalThis),
+      clearTimeout: globalThis.clearTimeout.bind(globalThis),
+      setInterval: globalThis.setInterval.bind(globalThis),
+      clearInterval: globalThis.clearInterval.bind(globalThis),
+    };
+    globalThis.fetch = (async (url: RequestInfo | URL) => {
+      fetchedUrls.push(String(url));
+      return new Response(
+        JSON.stringify({
+          audioBase64: 'SGVsbG8=',
+          mimeType: 'audio/mpeg',
+          language: 'kn',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }) as typeof fetch;
+
+    try {
+      const adapter = new HybridSpeechSynthesisAdapter();
+      const res = await adapter.speak('ರಕ್ತಸ್ರಾವವನ್ನು ನಿಲ್ಲಿಸಿ', 'kn', {
+        isOnline: true,
+        geminiConfigured: false,
+      });
+
+      expect(fetchedUrls).toContain('/api/voice/tts');
+      expect(res.started).toBe(true);
+      expect(res.voiceAvailable).toBe(true);
+      expect(res.mode).toBe('ai_voice');
+      expect(playedSrc).toBe('data:audio/mpeg;base64,SGVsbG8=');
+    } finally {
+      globalThis.fetch = originalFetch;
+      if (originalAudio === undefined) {
+        delete (globalThis as unknown as { Audio?: unknown }).Audio;
+      } else {
+        (globalThis as unknown as { Audio: unknown }).Audio = originalAudio;
+      }
+      if (originalWindow === undefined) {
+        delete (globalThis as unknown as { window?: unknown }).window;
+      } else {
+        (globalThis as unknown as { window: unknown }).window = originalWindow;
+      }
+    }
+  });
+
+  it('flushes interim Kannada browser STT result on stop/end with kn detectedLanguage', async () => {
+    const { HybridSpeechRecognitionAdapter } = await import(
+      '../voice/speechRecognitionAdapter'
+    );
+
+    const originalWindow = (globalThis as unknown as { window?: unknown }).window;
+
+    const createdInstances: MockSpeechRecognition[] = [];
+
+    class MockSpeechRecognition {
+      lang = '';
+      continuous = false;
+      interimResults = false;
+      maxAlternatives = 1;
+      onresult: ((ev: unknown) => void) | null = null;
+      onerror: ((ev: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      onstart: (() => void) | null = null;
+      start() {
+        createdInstances.push(this);
+        this.onstart?.();
+      }
+      stop() {
+        this.onend?.();
+      }
+      abort() {
+        this.onend?.();
+      }
+    }
+
+    (globalThis as unknown as { window: unknown }).window = {
+      SpeechRecognition: MockSpeechRecognition,
+      setTimeout: globalThis.setTimeout.bind(globalThis),
+      clearTimeout: globalThis.clearTimeout.bind(globalThis),
+    };
+
+    try {
+      const adapter = new HybridSpeechRecognitionAdapter();
+      const finals: Array<{ text: string; lang?: string }> = [];
+
+      await adapter.start(
+        'kn',
+        {
+          onInterimResult: () => {},
+          onFinalResult: (text, detectedLanguage) => {
+            finals.push({ text, lang: detectedLanguage });
+          },
+          onError: () => {},
+          onStatusChange: () => {},
+        },
+        { isOnline: true, geminiConfigured: false, autoDetectLanguage: false },
+      );
+
+      const instance = createdInstances[0];
+      expect(instance?.lang).toBe('kn-IN');
+      instance?.onresult?.({
+        resultIndex: 0,
+        results: {
+          length: 1,
+          0: {
+            isFinal: false,
+            0: { transcript: 'ಯಾರಿಗೋ ಅಪಘಾತವಾಗಿದೆ', confidence: 0.9 },
+          },
+        },
+      });
+      adapter.stop();
+
+      expect(finals).toEqual([{ text: 'ಯಾರಿಗೋ ಅಪಘಾತವಾಗಿದೆ', lang: 'kn' }]);
+    } finally {
+      if (originalWindow === undefined) {
+        delete (globalThis as unknown as { window?: unknown }).window;
+      } else {
+        (globalThis as unknown as { window: unknown }).window = originalWindow;
+      }
+    }
+  });
 });
