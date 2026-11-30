@@ -523,7 +523,17 @@ export function classifyEmergencyOffline(
     });
 
   if (candidates.length === 0) {
-    return buildOfflineResult('unclear_emergency', 'low', detectedLanguage, extracted, true, []);
+    const isNonEmergency = isLikelyNonEmergencyQuery(clean);
+    return buildOfflineResult(
+      'unclear_emergency',
+      'low',
+      detectedLanguage,
+      extracted,
+      true,
+      [],
+      isNonEmergency,
+      clean,
+    );
   }
 
   // Avoid showing choking + breathing_difficulties or spinal_injuries + fractures redundantly unless genuinely distinct multi-trauma
@@ -562,7 +572,52 @@ export function classifyEmergencyOffline(
     extracted,
     false,
     secondaryProtocolIds,
+    false,
+    clean,
   );
+}
+
+/**
+ * Detects whether an input is completely non-health / non-emergency (e.g. celebrity names like "Thalapathy Vijay",
+ * movies, greetings, weather, sports, jokes, chit-chat) vs an actual medical situation.
+ */
+export function isLikelyNonEmergencyQuery(text: string): boolean {
+  const lower = text.toLowerCase().trim();
+  if (!lower) return true;
+
+  // 1. Explicit emergency / medical / injury / symptom signals across EN / KN / HI
+  const hasEmergencySignal =
+    /\b(bleed|bleeding|blood|burn|burned|burning|scald|chok|choking|throat|stuck|swallow|swallowed|cpr|cardiac|heart|chest|tight|tightness|pulse|breath|breathe|breathing|asthma|wheez|unconscious|faint|fainted|pass|passed|waking|collaps|seiz|fit|fits|shak|bone|fractur|break|broken|hurt|pain|ache|injur|wound|cut|fall|fell|spinal|spine|neck|back|backbone|snake|bite|bitten|poison|pesticide|tablet|medicine|overdose|allerg|swollen|swelling|anaphylaxis|accident|crash|hit|hospital|ambulance|doctor|nurse|clinic|dying|save|help|emergency|urgent|critical|sick|vomit|dizzy)\b/i.test(
+      lower,
+    ) ||
+    (/[\u0C80-\u0CFF]/.test(lower) &&
+      /(ರಕ್ತ|ಗಾಯ|ಸುಟ್ಟ|ಬೆಂಕಿ|ಉಸಿರು|ಪ್ರಜ್ಞೆ|ಮೂರ್ಛೆ|ಬಿದ್ದ|ನೋವು|ಎದೆ|ಹೃದಯ|ಹಾವು|ಕಡಿತ|ವಿಷ|ಮಾತ್ರೆ|ಮೂಳೆ|ಮುರಿದ|ಅಪಘಾತ|ಸಹಾಯ|ತುರ್ತು|ಆಸ್ಪತ್ರೆ|ಡಾಕ್ಟರ್|ಆಂಬ್ಯುಲೆನ್ಸ್)/.test(
+        lower,
+      )) ||
+    (/[\u0900-\u097F]/.test(lower) &&
+      /(खून|चोट|घाव|जला|आग|सांस|बेहोश|होश|गिरा|दर्द|सीने|दिल|सांप|काटा|जहर|दवा|हड्डी|टूटी|दुर्घटना|हादसा|मदद|बचाओ|आपात|अस्पताल|डॉक्टर|एम्बुलेंस)/.test(
+        lower,
+      )) ||
+    /\b(rakta|gaya|suttu|benki|usiru|praajne|murchhe|biddu|novu|ede|haavu|kachide|visha|maatre|muridide|apaghata|sahaya|khoon|chot|jal gaya|saans|behosh|gir gaya|dard|seene|saamp|kaata|zeher|dawa|haddi|madad|bachao)\b/i.test(
+      lower,
+    );
+
+  if (hasEmergencySignal) {
+    return false;
+  }
+
+  // 2. Clear non-emergency triggers (celebrities, entertainment, sports, politics, weather, greetings, tech, chit-chat)
+  const isPopCultureOrChitChat =
+    /\b(thalapathy|vijay|rajini|rajinikanth|kamal|ajith|surya|dhanush|allu arjun|prabhas|yash|darshan|sudeep|puneeth|shivanna|shahrukh|srk|salman|aamir|amitabh|deepika|katrina|alia|actor|actress|hero|heroine|movie|cinema|film|trailer|teaser|song|sing|dance|music|cricket|ipl|rcb|csk|mi|kohli|virat|dhoni|rohit|football|messi|ronaldo|game|weather|temperature|rain|modi|rahul|minister|politics|party|joke|recipe|food|biryani|pizza|burger|price|rate|flight|train|hotel|shop|shopping|flipkart|amazon|insta|instagram|youtube|facebook|twitter|whatsapp|hello|hi|hey|good morning|good evening|good night|how are you|who are you|what is your name|bye|thanks|thank you|namaste|namaskara|hegiddeera|kya haal hai|kaise ho)\b/i.test(
+      lower,
+    );
+
+  if (isPopCultureOrChitChat) {
+    return true;
+  }
+
+  // If no emergency words or symptoms were found at all, treat as non-emergency
+  return true;
 }
 
 function buildOfflineResult(
@@ -572,6 +627,8 @@ function buildOfflineResult(
   extractedContext: Partial<TriageContext>,
   needsClarification = false,
   secondaryProtocolIds: ProtocolId[] = [],
+  isNonEmergency = false,
+  userQuery = '',
 ): EmergencyClassificationResult {
   const clarifyingMap: Record<LanguageCode, string> = {
     en: 'Is the person conscious, breathing normally, or bleeding heavily?',
@@ -579,20 +636,44 @@ function buildOfflineResult(
     hi: 'क्या व्यक्ति होश में है, सामान्य सांस ले रहा है या तेज़ खून बह रहा है?',
   };
 
+  const nonEmergencyMap: Record<LanguageCode, string> = {
+    en: userQuery
+      ? `“${userQuery}” does not appear to be a medical emergency. PranaVoice is an emergency first-aid assistant. If someone needs urgent first aid or is injured, please describe the condition or tap a category below.`
+      : 'This does not appear to be a medical emergency. PranaVoice is an emergency first-aid assistant. If someone needs urgent first aid or is injured, please describe the condition or tap a category below.',
+    kn: userQuery
+      ? `“${userQuery}” ಯಾವುದೇ ವೈದ್ಯಕೀಯ ತುರ್ತು ಪರಿಸ್ಥಿತಿಯಂತೆ ಕಾಣಿಸುತ್ತಿಲ್ಲ. ಪ್ರಾಣವಾಯ್ಸ್ ತುರ್ತು ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ಸಹಾಯಕವಾಗಿದೆ. ಯಾರಿಗಾದರೂ ಗಾಯ ಅಥವಾ ಅನಾರೋಗ್ಯವಿದ್ದರೆ ದಯವಿಟ್ಟು ಏನಾಯಿತು ಎಂದು ತಿಳಿಸಿ ಅಥವಾ ಕೆಳಗಿನ ಆಯ್ಕೆಗಳನ್ನು ಬಳಸಿ.`
+      : 'ಯಾವುದೇ ವೈದ್ಯಕೀಯ ತುರ್ತು ಪರಿಸ್ಥಿತಿ ಕಂಡುಬಂದಿಲ್ಲ. ಪ್ರಾಣವಾಯ್ಸ್ ತುರ್ತು ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ಸಹಾಯಕವಾಗಿದೆ. ಯಾರಿಗಾದರೂ ಗಾಯ ಅಥವಾ ಅನಾರೋಗ್ಯವಿದ್ದರೆ ದಯವಿಟ್ಟು ಏನಾಯಿತು ಎಂದು ತಿಳಿಸಿ ಅಥವಾ ಕೆಳಗಿನ ಆಯ್ಕೆಗಳನ್ನು ಬಳಸಿ.',
+    hi: userQuery
+      ? `“${userQuery}” कोई चिकित्सीय आपात स्थिति नहीं लगती। प्राणवॉयस एक आपातकालीन प्राथमिक चिकित्सा सहायक है। यदि कोई घायल या संकट में है, तो कृपया स्थिति बताएं या नीचे दी गई श्रेणियों में से चुनें।`
+      : 'कोई चिकित्सीय आपात स्थिति नहीं मिली। प्राणवॉयस एक आपातकालीन प्राथमिक चिकित्सा सहायक है। यदि कोई घायल या संकट में है, तो कृपया स्थिति बताएं या नीचे दी गई श्रेणियों में से चुनें।',
+  };
+
   const safetyNoteMap: Record<LanguageCode, string> = {
-    en: 'Matched locally via offline first-aid rules. Always call 112 or 108 in serious emergencies.',
-    kn: 'ಆಫ್‌ಲೈನ್ ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ನಿಯಮಗಳ ಮೂಲಕ ಗುರುತಿಸಲಾಗಿದೆ. ಗಂಭೀರ ತುರ್ತು ಪರಿಸ್ಥಿತಿಯಲ್ಲಿ 112 ಅಥವಾ 108 ಗೆ ಕರೆ ಮಾಡಿ.',
-    hi: 'ऑफ़लाइन प्राथमिक चिकित्सा नियमों से पहचाना गया। गंभीर स्थिति में हमेशा 112 या 108 पर कॉल करें।',
+    en: isNonEmergency
+      ? 'Non-emergency query detected. PranaVoice provides life-saving first-aid guidance only.'
+      : 'Matched locally via offline first-aid rules. Always call 112 or 108 in serious emergencies.',
+    kn: isNonEmergency
+      ? 'ವೈದ್ಯಕೀಯೇತರ ವಿಚಾರವನ್ನು ಗುರುತಿಸಲಾಗಿದೆ. ಪ್ರಾಣವಾಯ್ಸ್ ತುರ್ತು ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ಮಾರ್ಗದರ್ಶನಕ್ಕೆ ಮಾತ್ರ ಸೀಮಿತವಾಗಿದೆ.'
+      : 'ಆಫ್‌ಲೈನ್ ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ನಿಯಮಗಳ ಮೂಲಕ ಗುರುತಿಸಲಾಗಿದೆ. ಗಂಭೀರ ತುರ್ತು ಪರಿಸ್ಥಿತಿಯಲ್ಲಿ 112 ಅಥವಾ 108 ಗೆ ಕರೆ ಮಾಡಿ.',
+    hi: isNonEmergency
+      ? 'गैर-आपातकालीन स्थिति पहचानी गई। प्राणवॉयस केवल जीवन रक्षक प्राथमिक चिकित्सा के लिए है।'
+      : 'ऑफ़लाइन प्राथमिक चिकित्सा नियमों से पहचाना गया। गंभीर स्थिति में हमेशा 112 या 108 पर कॉल करें।',
   };
 
   return {
     protocolId,
     ...(secondaryProtocolIds.length > 0 ? { secondaryProtocolIds } : {}),
-    confidence,
+    confidence: isNonEmergency ? 'low' : confidence,
     detectedLanguage,
     source: 'offline_rules',
     needsClarification,
-    clarifyingQuestion: needsClarification ? clarifyingMap[detectedLanguage] : undefined,
+    clarifyingQuestion: isNonEmergency
+      ? nonEmergencyMap[detectedLanguage]
+      : needsClarification
+        ? clarifyingMap[detectedLanguage]
+        : undefined,
+    isNonEmergency,
+    userQuery: userQuery || undefined,
     extractedContext,
     safetyNote: safetyNoteMap[detectedLanguage],
   };

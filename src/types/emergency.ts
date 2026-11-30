@@ -99,6 +99,8 @@ export interface EmergencyClassificationResult {
   source: 'gemini' | 'offline_rules';
   needsClarification: boolean;
   clarifyingQuestion?: string;
+  isNonEmergency?: boolean;
+  userQuery?: string;
   extractedContext: Partial<TriageContext>;
   safetyNote: string;
 }

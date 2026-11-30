@@ -234,11 +234,23 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
             </div>
           )}
           {fallbackNotice && <p className="text-xs text-amber-800 font-medium">{fallbackNotice}</p>}
-          {classification?.needsClarification && classification.clarifyingQuestion && (
+          {classification?.isNonEmergency && classification.clarifyingQuestion ? (
+            <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 text-sm text-amber-950 flex items-start gap-2.5">
+              <HelpCircle className="w-5 h-5 text-amber-800 shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <p className="font-bold text-xs uppercase tracking-wide text-amber-900">
+                  {language === 'kn' ? 'ತುರ್ತು ಪರಿಸ್ಥಿತಿ ಅಲ್ಲ' : language === 'hi' ? 'आपात स्थिति नहीं' : 'Not a Medical Emergency'}
+                </p>
+                <p className="leading-relaxed text-slate-800 font-medium">
+                  {classification.clarifyingQuestion}
+                </p>
+              </div>
+            </div>
+          ) : classification?.needsClarification && classification.clarifyingQuestion ? (
             <div className="bg-teal-50 border border-teal-200 rounded-xl p-3 text-sm text-teal-950 font-medium">
               {classification.clarifyingQuestion}
             </div>
-          )}
+          ) : null}
         </section>
       )}
 

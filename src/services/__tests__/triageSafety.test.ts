@@ -147,3 +147,31 @@ describe('Offline Hospital Emergency Directory', () => {
     }
   });
 });
+
+describe('Non-Emergency & Off-Topic Query Handling', () => {
+  it('identifies celebrity and entertainment words as non-emergency (e.g., thalapathy vijay)', () => {
+    const res = classifyEmergencyOffline('thalapathy vijay', 'en');
+    expect(res.isNonEmergency).toBe(true);
+    expect(res.protocolId).toBe('unclear_emergency');
+    expect(res.clarifyingQuestion).toContain('does not appear to be a medical emergency');
+  });
+
+  it('identifies Kannada and Hindi chit-chat / pop-culture as non-emergency', () => {
+    const knRes = classifyEmergencyOffline('thalapathy vijay', 'kn');
+    expect(knRes.isNonEmergency).toBe(true);
+    expect(knRes.protocolId).toBe('unclear_emergency');
+
+    const hiRes = classifyEmergencyOffline('thalapathy vijay', 'hi');
+    expect(hiRes.isNonEmergency).toBe(true);
+    expect(hiRes.protocolId).toBe('unclear_emergency');
+  });
+
+  it('correctly classifies emergency even if celebrity name is mentioned with actual medical emergency', () => {
+    const res = classifyEmergencyOffline(
+      'thalapathy vijay met with an accident and is bleeding heavily',
+      'en',
+    );
+    expect(res.isNonEmergency).toBe(false);
+    expect(res.protocolId).toBe('severe_bleeding');
+  });
+});

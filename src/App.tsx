@@ -93,6 +93,7 @@ export default function App() {
   const [recognizedText, setRecognizedText] = useState('');
   const [classification, setClassification] = useState<EmergencyClassificationResult | null>(null);
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
+  const [nonEmergencyNotice, setNonEmergencyNotice] = useState<{ query: string; message: string } | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const lastVoiceAnalysisRef = useRef<{ text: string; at: number } | null>(null);
   const analyzingRef = useRef(false);
@@ -406,6 +407,39 @@ export default function App() {
         detectedLanguage: activeLang,
       });
       setFallbackNotice(notice || null);
+
+      if (result.isNonEmergency) {
+        const politeMsg =
+          result.clarifyingQuestion ||
+          (activeLang === 'kn'
+            ? `“${clean}” ಯಾವುದೇ ವೈದ್ಯಕೀಯ ತುರ್ತು ಪರಿಸ್ಥಿತಿಯಂತೆ ಕಾಣಿಸುತ್ತಿಲ್ಲ. ಪ್ರಾಣವಾಯ್ಸ್ ತುರ್ತು ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ಸಹಾಯಕವಾಗಿದೆ. ಯಾರಿಗಾದರೂ ಗಾಯ ಅಥವಾ ಅನಾರೋಗ್ಯವಿದ್ದರೆ ದಯವಿಟ್ಟು ಏನಾಯಿತು ಎಂದು ತಿಳಿಸಿ ಅಥವಾ ಕೆಳಗಿನ ಆಯ್ಕೆಗಳನ್ನು ಬಳಸಿ.`
+            : activeLang === 'hi'
+              ? `“${clean}” कोई चिकित्सीय आपात स्थिति नहीं लगती। प्राणवॉयस एक आपातकालीन प्राथमिक चिकित्सा सहायक है। यदि कोई घायल या संकट में है, तो कृपया स्थिति बताएं या नीचे दी गई श्रेणियों में से चुनें।`
+              : `“${clean}” does not appear to be a medical emergency. PranaVoice is an emergency first-aid assistant. If someone needs urgent first aid or is injured, please describe the condition or tap a category below.`);
+
+        setNonEmergencyNotice({
+          query: clean,
+          message: politeMsg,
+        });
+
+        if (fromVoice || autoSpeak) {
+          const spokenPolite =
+            activeLang === 'kn'
+              ? 'ಯಾವುದೇ ವೈದ್ಯಕೀಯ ತುರ್ತು ಪರಿಸ್ಥಿತಿ ಕಂಡುಬಂದಿಲ್ಲ. ಪ್ರಥಮ ಚಿಕಿತ್ಸೆಗಾಗಿ ಗಾಯ ಅಥವಾ ಸಮಸ್ಯೆಯನ್ನು ತಿಳಿಸಿ.'
+              : activeLang === 'hi'
+                ? 'कोई चिकित्सीय आपात स्थिति नहीं मिली। प्राथमिक चिकित्सा के लिए कृपया चोट या समस्या बताएं।'
+                : 'I did not detect a medical emergency. Please describe an injury or health emergency, or tap a category below.';
+          void speakMessage(spokenPolite, activeLang);
+        }
+
+        // If user was on home screen, stay on home screen and display the friendly non-emergency advice!
+        if (activeScreen === 'home') {
+          return;
+        }
+      } else {
+        setNonEmergencyNotice(null);
+      }
+
       setProtocolId(result.protocolId);
       setStepIndex(0);
       setTriageContext({
@@ -414,7 +448,7 @@ export default function App() {
       });
       setActiveScreen('voice');
 
-      if (autoSpeak) {
+      if (autoSpeak && !result.isNonEmergency) {
         void speakFullProtocolGuide(result.protocolId, activeLang, 0);
       }
     } finally {
@@ -424,6 +458,7 @@ export default function App() {
   };
 
   const handleSelectProtocolDirectly = (pid: ProtocolId) => {
+    setNonEmergencyNotice(null);
     setProtocolId(pid);
     setStepIndex(0);
     setTriageContext(INITIAL_TRIAGE_CONTEXT);
@@ -553,6 +588,7 @@ export default function App() {
   };
 
   const startVoiceCapture = (mode: 'home' | 'voice') => {
+    setNonEmergencyNotice(null);
     setMicError(null);
     setInterimTranscript('');
     guidePlaySeqRef.current += 1;
@@ -643,6 +679,8 @@ export default function App() {
           interimTranscript={interimTranscript}
           isAnalyzing={isAnalyzing}
           speechRecognitionSupported={speechRecognitionAdapter.isSupported()}
+          nonEmergencyNotice={nonEmergencyNotice}
+          onDismissNonEmergency={() => setNonEmergencyNotice(null)}
           onSelectLanguage={handleSelectLanguage}
           onStartVoiceCapture={() => startVoiceCapture('home')}
           onStopVoiceCapture={stopVoiceCapture}

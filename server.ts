@@ -569,7 +569,13 @@ CRITICAL SAFETY RULES:
    (6) breathing_difficulties, (7) heart_attack, (8) stroke, (9) unconscious_breathing (fainted/unconscious while breathing).
    If 2 or more distinct emergencies co-occur (e.g. bike accident + severe bleeding), list up to 2 unique additional protocol IDs in secondaryProtocolIds.
 7. If the description is genuinely ambiguous or only states a negation, set protocolId to "unclear_emergency", needsClarification to true, and write a short clarifyingQuestion in the detected language.
-8. Do NOT include treatment steps in clarifyingQuestion or safetyNote.
+8. NON-EMERGENCY & OFF-TOPIC INPUTS: If the user input is completely unrelated to medical health, injuries, first-aid, or emergencies (e.g. celebrity names like "Thalapathy Vijay", actors, movies, songs, weather, chit-chat, greetings, sports, jokes):
+   - Set protocolId to "unclear_emergency".
+   - Set isNonEmergency to true.
+   - Set needsClarification to true.
+   - Set confidence to "low".
+   - In clarifyingQuestion, write a polite, gentle message in the detected language explaining that PranaVoice is an emergency first-aid assistant and prompting them to describe a medical emergency or tap an emergency card (e.g. "“Thalapathy Vijay” does not appear to be a medical emergency. PranaVoice is an emergency first-aid assistant. If someone needs urgent help, please describe the condition or tap a category below.").
+9. Do NOT include treatment steps in clarifyingQuestion or safetyNote.
 
 Allowed protocolId values:
 ${catalogText}`;
@@ -608,6 +614,10 @@ ${catalogText}`;
                 detectedLanguage: {
                   type: Type.STRING,
                   enum: ['en', 'kn', 'hi'],
+                },
+                isNonEmergency: {
+                  type: Type.BOOLEAN,
+                  description: 'True if the user input is not a medical emergency or health situation (e.g. celebrity names, movies, weather, chit-chat).',
                 },
                 needsClarification: {
                   type: Type.BOOLEAN,
@@ -686,6 +696,7 @@ ${catalogText}`;
           confidence: parsed.confidence === 'high' || parsed.confidence === 'low' ? parsed.confidence : 'medium',
           detectedLanguage,
           source: 'gemini',
+          isNonEmergency: Boolean(parsed.isNonEmergency),
           needsClarification: Boolean(parsed.needsClarification),
           clarifyingQuestion:
             typeof parsed.clarifyingQuestion === 'string' ? parsed.clarifyingQuestion.slice(0, 240) : undefined,

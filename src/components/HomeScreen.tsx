@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   BookOpen,
   Building2,
+  HelpCircle,
   Loader2,
   Mic,
   MicOff,
@@ -12,6 +13,7 @@ import {
   Users,
   Wifi,
   WifiOff,
+  X,
 } from 'lucide-react';
 import { DASHBOARD_STRINGS } from '../data/dashboardStrings';
 import { SUPPORTED_LANGUAGES } from '../data/languages';
@@ -30,6 +32,8 @@ interface HomeScreenProps {
   interimTranscript: string;
   isAnalyzing: boolean;
   speechRecognitionSupported: boolean;
+  nonEmergencyNotice?: { query: string; message: string } | null;
+  onDismissNonEmergency?: () => void;
   onSelectLanguage: (lang: LanguageCode) => void;
   onStartVoiceCapture: () => void;
   onStopVoiceCapture: () => void;
@@ -61,6 +65,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   interimTranscript,
   isAnalyzing,
   speechRecognitionSupported,
+  nonEmergencyNotice,
+  onDismissNonEmergency,
   onSelectLanguage,
   onStartVoiceCapture,
   onStopVoiceCapture,
@@ -171,6 +177,82 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   “{langCfg.samplePrompt}”
                 </span>
               </button>
+            )}
+
+            {/* Smooth Non-Emergency Guidance Notice */}
+            {nonEmergencyNotice && (
+              <div
+                role="region"
+                aria-label="Non-emergency notice"
+                className="bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-4 sm:p-5 text-slate-800 space-y-3 shadow-sm"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-amber-200 text-amber-900 uppercase tracking-wide">
+                      <HelpCircle className="w-3.5 h-3.5" />
+                      <span>
+                        {language === 'kn'
+                          ? 'ತುರ್ತು ಪರಿಸ್ಥಿತಿ ಅಲ್ಲ'
+                          : language === 'hi'
+                            ? 'आपात स्थिति नहीं'
+                            : 'Not a Medical Emergency'}
+                      </span>
+                    </span>
+                    {nonEmergencyNotice.query && (
+                      <span className="text-xs font-semibold text-slate-600 bg-white/90 px-2.5 py-0.5 rounded-lg border border-slate-200">
+                        “{nonEmergencyNotice.query}”
+                      </span>
+                    )}
+                  </div>
+                  {onDismissNonEmergency && (
+                    <button
+                      type="button"
+                      onClick={onDismissNonEmergency}
+                      aria-label="Dismiss notice"
+                      className="text-slate-400 hover:text-slate-700 min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg hover:bg-amber-100 transition-colors"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+
+                <p className="text-sm sm:text-base leading-relaxed text-slate-900 font-medium">
+                  {nonEmergencyNotice.message}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={onStartVoiceCapture}
+                    className="min-h-[42px] px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors shadow-sm"
+                  >
+                    <Mic className="w-4 h-4" />
+                    <span>
+                      {language === 'kn'
+                        ? 'ಮತ್ತೆ ತುರ್ತು ಮಾತನಾಡಿ'
+                        : language === 'hi'
+                          ? 'फिर से आपात स्थिति बोलें'
+                          : 'Speak Emergency Again'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('first_aid')}
+                    className="min-h-[42px] px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-900 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors"
+                  >
+                    <BookOpen className="w-4 h-4 text-slate-700" />
+                    <span>{t.firstAidGuides}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenEmergencyCall}
+                    className="min-h-[42px] px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors"
+                  >
+                    <PhoneCall className="w-4 h-4" />
+                    <span>112 / 108</span>
+                  </button>
+                </div>
+              </div>
             )}
 
             {interimTranscript && (

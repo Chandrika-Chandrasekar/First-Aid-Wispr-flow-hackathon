@@ -106,15 +106,29 @@ export async function classifyEmergency(
       .filter((id) => id !== data.protocolId && id !== 'unclear_emergency')
       .slice(0, 2);
 
+    const isNonEmergency = Boolean(data.isNonEmergency || (offlineResult.isNonEmergency && data.protocolId === 'unclear_emergency'));
+
     const safetyNoteMap: Record<LanguageCode, string> = {
-      en: 'Understood by Gemini AI and matched to an approved protocol structure. Not a medical diagnosis.',
-      kn: 'ಜೆಮಿನಿ AI ಮೂಲಕ ಅರ್ಥೈಸಿ ಅಧಿಕೃತ ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ಕ್ರಮವನ್ನು ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ. ಇದು ವೈದ್ಯಕೀಯ ರೋಗನಿರ್ಣಯವಲ್ಲ.',
-      hi: 'जेमिनी AI द्वारा समझकर स्वीकृत प्राथमिक चिकित्सा प्रोटोकॉल चुना गया। यह चिकित्सीय निदान नहीं है।',
+      en: isNonEmergency
+        ? 'Non-emergency query detected. PranaVoice provides life-saving first-aid guidance only.'
+        : 'Understood by Gemini AI and matched to an approved protocol structure. Not a medical diagnosis.',
+      kn: isNonEmergency
+        ? 'ವೈದ್ಯಕೀಯೇತರ ವಿಚಾರವನ್ನು ಗುರುತಿಸಲಾಗಿದೆ. ಪ್ರಾಣವಾಯ್ಸ್ ತುರ್ತು ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ಮಾರ್ಗದರ್ಶನಕ್ಕೆ ಮಾತ್ರ ಸೀಮಿತವಾಗಿದೆ.'
+        : 'ಜೆಮಿನಿ AI ಮೂಲಕ ಅರ್ಥೈಸಿ ಅಧಿಕೃತ ಪ್ರಥಮ ಚಿಕಿತ್ಸಾ ಕ್ರಮವನ್ನು ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ. ಇದು ವೈದ್ಯಕೀಯ ರೋಗನಿರ್ಣಯವಲ್ಲ.',
+      hi: isNonEmergency
+        ? 'गैर-आपातकालीन स्थिति पहचानी गई। प्राणवॉयस केवल जीवन रक्षक प्राथमिक चिकित्सा के लिए है।'
+        : 'जेमिनी AI द्वारा समझकर स्वीकृत प्राथमिक चिकित्सा प्रोटोकॉल चुना गया। यह चिकित्सीय निदान नहीं है।',
     };
 
     return {
       result: {
         ...data,
+        isNonEmergency,
+        userQuery: trimmed,
+        clarifyingQuestion:
+          isNonEmergency && !data.clarifyingQuestion
+            ? offlineResult.clarifyingQuestion
+            : data.clarifyingQuestion,
         detectedLanguage: resolvedDetectedLanguage,
         ...(mergedSecondary.length > 0 ? { secondaryProtocolIds: mergedSecondary } : {}),
         source: 'gemini',
