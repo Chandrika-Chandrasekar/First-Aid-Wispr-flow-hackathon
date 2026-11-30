@@ -1,11 +1,10 @@
 # PranaVoice 170-Second Demo Video — Transcription & Voiceover Script
 
-Total duration: **170 seconds (02:50)** at `1280×720 @ 30fps`, with synced English voiceover (`en-IN-NeerjaNeural` AAC 192 kbps).
+Total duration: **170 seconds (02:50)** at `1280×720 @ 30fps`, complete with synchronized English (India) voiceover narration audio (`AAC 192 kbps stereo`).
 
 ## Files in `demo/`
-- `pranavoice-demo.mp4` — 170-second demo video with high-contrast burned-in captions and synced voiceover narration.
-- `pranavoice-demo-raw.mp4` — Clean 170-second demo video without burned-in captions, with synced voiceover narration.
-- `voiceover.mp3` — Standalone 170-second voiceover narration track synced to the SRT timeline.
+- `pranavoice-demo.mp4` — 170-second demo video with burned-in high-contrast captions and synchronized voiceover audio.
+- `pranavoice-demo-raw.mp4` — Clean 170-second demo video with synchronized voiceover audio and no burned-in captions.
 - `transcript.srt` — SubRip subtitle file synced to the 170-second timeline.
 - `transcript.vtt` — WebVTT subtitle file synced to the 170-second timeline.
 - `transcript.txt` — Plain-text timestamped transcript.
