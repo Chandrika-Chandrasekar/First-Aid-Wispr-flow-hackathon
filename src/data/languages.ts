@@ -28,7 +28,7 @@ export const SUPPORTED_LANGUAGES: Record<LanguageCode, LanguageConfig> = {
     speechRecognitionLang: 'kn-IN',
     speechSynthesisLangs: ['kn-IN', 'kn'],
     ttsUnavailableWarning:
-      'Kannada voice output is unavailable on this device. The Kannada instructions are displayed below. Please follow the written instructions. The application will not silently switch to English.',
+      'ಈ ಸಾಧನದಲ್ಲಿ ಆಫ್‌ಲೈನ್ ಕನ್ನಡ ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ. ಕನ್ನಡ ಸೂಚನೆಗಳನ್ನು ಕೆಳಗೆ ಸ್ಪಷ್ಟವಾಗಿ ತೋರಿಸಲಾಗಿದೆ — ದಯವಿಟ್ಟು ಓದಿ ಅನುಸರಿಸಿ. (ಸುರಕ್ಷತೆಗಾಗಿ ಇಂಗ್ಲಿಷ್ ಧ್ವನಿಗೆ ಬದಲಾಯಿಸಲಾಗಿಲ್ಲ.)',
     samplePrompt: 'ಯಾರಿಗೋ ಅಪಘಾತವಾಗಿದೆ, ತೀವ್ರವಾಗಿ ರಕ್ತಸ್ರಾವವಾಗುತ್ತಿದೆ.',
   },
   hi: {
@@ -38,7 +38,7 @@ export const SUPPORTED_LANGUAGES: Record<LanguageCode, LanguageConfig> = {
     speechRecognitionLang: 'hi-IN',
     speechSynthesisLangs: ['hi-IN', 'hi'],
     ttsUnavailableWarning:
-      'Hindi voice output is unavailable on this device. The Hindi instructions are displayed below. Please follow the written instructions. The application will not silently switch to English.',
+      'इस डिवाइस पर ऑफ़लाइन हिन्दी आवाज़ उपलब्ध नहीं है। हिन्दी निर्देश नीचे स्पष्ट रूप से दिखाए गए हैं — कृपया इन्हें पढ़कर पालन करें। (सुरक्षा के लिए अंग्रेज़ी आवाज़ में नहीं बदला गया है।)',
     samplePrompt: 'किसी का एक्सीडेंट हो गया है और बहुत खून बह रहा है।',
   },
 };

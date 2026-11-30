@@ -16,6 +16,7 @@ export interface SpeakOptions {
   onStart?: () => void;
   onEnd?: () => void;
   onError?: () => void;
+  onUnavailable?: (warningMessage: string) => void;
 }
 
 export interface SpeechSynthesisAdapter {
@@ -27,6 +28,11 @@ export interface SpeechSynthesisAdapter {
     language: LanguageCode,
     options?: SpeakOptions,
   ) => Promise<SpeakResult>;
+  prefetchTexts?: (
+    texts: string[],
+    language: LanguageCode,
+    geminiConfigured?: boolean,
+  ) => Promise<void>;
   pause: () => void;
   resume: () => void;
   stop: () => void;
@@ -58,13 +64,80 @@ function findMatchingVoice(
   return searchPool(voices);
 }
 
-const MAX_CACHE_ITEMS = 35;
+const MAX_CACHE_ITEMS = 45;
+const IDB_NAME = 'pranavoice_tts_db';
+const IDB_STORE = 'audio_clips';
+const MAX_IDB_CLIPS = 120;
+
+function openTtsDb(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE, { keyPath: 'key' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function idbGetClip(key: string): Promise<string | null> {
+  const db = await openTtsDb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get(key);
+      req.onsuccess = () => {
+        const val = req.result as { dataUrl?: string } | undefined;
+        resolve(val?.dataUrl || null);
+      };
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function idbPutClip(key: string, dataUrl: string): Promise<void> {
+  const db = await openTtsDb();
+  if (!db) return;
+  try {
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    const store = tx.objectStore(IDB_STORE);
+    store.put({ key, dataUrl, updatedAt: Date.now() });
+    const countReq = store.count();
+    countReq.onsuccess = () => {
+      if (countReq.result > MAX_IDB_CLIPS) {
+        const cursorReq = store.openCursor();
+        cursorReq.onsuccess = () => {
+          const cursor = cursorReq.result;
+          if (cursor) cursor.delete();
+        };
+      }
+    };
+  } catch {
+    // Ignore storage quota / IndexedDB write failures
+  }
+}
 
 export class HybridSpeechSynthesisAdapter implements SpeechSynthesisAdapter {
   private voicesLoaded = false;
   private activeAudio: HTMLAudioElement | null = null;
+  private activeUtterance: SpeechSynthesisUtterance | null = null;
   private activeAbort: AbortController | null = null;
+  private keepAliveTimer: number | null = null;
+  private startWatchdogTimer: number | null = null;
+  private lastCancelAt = 0;
   private audioCache = new Map<string, string>();
+  private inFlightPrefetch = new Set<string>();
   private speakSequence = 0;
 
   constructor() {
@@ -107,13 +180,66 @@ export class HybridSpeechSynthesisAdapter implements SpeechSynthesisAdapter {
       if (oldestKey) this.audioCache.delete(oldestKey);
     }
     this.audioCache.set(key, dataUrl);
+    void idbPutClip(key, dataUrl);
   }
 
-  private playNativeDeviceSpeech(
+  private async cacheGet(key: string): Promise<string | null> {
+    const mem = this.audioCache.get(key);
+    if (mem) return mem;
+    const persisted = await idbGetClip(key);
+    if (persisted) {
+      if (this.audioCache.size >= MAX_CACHE_ITEMS) {
+        const oldestKey = this.audioCache.keys().next().value;
+        if (oldestKey) this.audioCache.delete(oldestKey);
+      }
+      this.audioCache.set(key, persisted);
+    }
+    return persisted;
+  }
+
+  private waitForVoices(timeoutMs = 500): Promise<SpeechSynthesisVoice[]> {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      return Promise.resolve([]);
+    }
+    const existing = window.speechSynthesis.getVoices();
+    if (existing.length > 0 || this.voicesLoaded) {
+      return Promise.resolve(existing);
+    }
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        window.speechSynthesis.removeEventListener?.('voiceschanged', onChanged);
+        window.clearTimeout(timer);
+        resolve(window.speechSynthesis.getVoices());
+      };
+      const onChanged = () => {
+        this.voicesLoaded = true;
+        finish();
+      };
+      const timer = window.setTimeout(finish, timeoutMs);
+      window.speechSynthesis.addEventListener?.('voiceschanged', onChanged);
+    });
+  }
+
+  private clearSpeechTimers(): void {
+    if (this.keepAliveTimer !== null) {
+      window.clearInterval(this.keepAliveTimer);
+      this.keepAliveTimer = null;
+    }
+    if (this.startWatchdogTimer !== null) {
+      window.clearTimeout(this.startWatchdogTimer);
+      this.startWatchdogTimer = null;
+    }
+  }
+
+  private async playNativeDeviceSpeech(
     text: string,
     language: LanguageCode,
+    mySeq: number,
     options?: SpeakOptions,
-  ): SpeakResult {
+  ): Promise<SpeakResult> {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
       return {
         started: false,
@@ -123,9 +249,13 @@ export class HybridSpeechSynthesisAdapter implements SpeechSynthesisAdapter {
       };
     }
 
+    const voices = await this.waitForVoices(500);
+    if (mySeq !== this.speakSequence) {
+      return { started: false, voiceAvailable: true, mode: 'unavailable' };
+    }
+
     const online =
       options?.isOnline ?? (typeof navigator !== 'undefined' ? navigator.onLine : true);
-    const voices = window.speechSynthesis.getVoices();
     const matchedVoice = findMatchingVoice(voices, language, !online);
 
     // STRICT NON-SUBSTITUTION RULE:
@@ -148,19 +278,110 @@ export class HybridSpeechSynthesisAdapter implements SpeechSynthesisAdapter {
       };
     }
 
-    // If offline and the only matched voice is a remote cloud voice (localService === false), warn cleanly for kn/hi
-    // or avoid silent failure; for local voices or undetermined voices, speak directly.
+    // Wait briefly if speechSynthesis.cancel() just ran so Chromium does not drop the new utterance.
+    const elapsedSinceCancel = Date.now() - this.lastCancelAt;
+    if (elapsedSinceCancel < 75) {
+      await new Promise((r) => window.setTimeout(r, 75 - elapsedSinceCancel));
+      if (mySeq !== this.speakSequence) {
+        return { started: false, voiceAvailable: true, mode: 'unavailable' };
+      }
+    }
+
+    if (window.speechSynthesis.paused) {
+      try {
+        window.speechSynthesis.resume();
+      } catch {
+        // Ignore resume errors
+      }
+    }
+
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = SUPPORTED_LANGUAGES[language].speechRecognitionLang;
+    // Match utterance.lang to the actual matched voice's BCP-47 tag so OS engines don't reject en-IN for en-US voices.
+    utterance.lang = matchedVoice?.lang || SUPPORTED_LANGUAGES[language].speechRecognitionLang;
     if (matchedVoice) {
       utterance.voice = matchedVoice;
     }
     utterance.rate = options?.rate ?? 0.92;
     utterance.pitch = 1;
 
-    utterance.onstart = () => options?.onStart?.();
-    utterance.onend = () => options?.onEnd?.();
-    utterance.onerror = () => options?.onError?.();
+    this.activeUtterance = utterance;
+    this.clearSpeechTimers();
+
+    let utteranceStarted = false;
+    let utteranceFinished = false;
+
+    const cleanup = () => {
+      this.clearSpeechTimers();
+      if (this.activeUtterance === utterance) {
+        this.activeUtterance = null;
+      }
+    };
+
+    utterance.onstart = () => {
+      if (mySeq !== this.speakSequence || utteranceFinished) return;
+      utteranceStarted = true;
+      if (this.startWatchdogTimer !== null) {
+        window.clearTimeout(this.startWatchdogTimer);
+        this.startWatchdogTimer = null;
+      }
+      // Workaround for Chromium's 15-second pause bug on long utterances
+      this.keepAliveTimer = window.setInterval(() => {
+        if (
+          typeof window !== 'undefined' &&
+          'speechSynthesis' in window &&
+          window.speechSynthesis.speaking &&
+          !window.speechSynthesis.paused
+        ) {
+          window.speechSynthesis.resume();
+        }
+      }, 9000);
+      options?.onStart?.();
+    };
+
+    utterance.onend = () => {
+      if (utteranceFinished) return;
+      utteranceFinished = true;
+      cleanup();
+      if (mySeq === this.speakSequence) {
+        options?.onEnd?.();
+      }
+    };
+
+    utterance.onerror = (ev: SpeechSynthesisErrorEvent) => {
+      if (utteranceFinished) return;
+      utteranceFinished = true;
+      cleanup();
+      const errType = ev?.error || '';
+      if (
+        mySeq === this.speakSequence &&
+        errType !== 'canceled' &&
+        errType !== 'interrupted'
+      ) {
+        options?.onUnavailable?.(SUPPORTED_LANGUAGES[language].ttsUnavailableWarning);
+        options?.onError?.();
+      }
+    };
+
+    // Watchdog: if a remote cloud voice (localService === false) hangs silently offline without firing onstart/onerror
+    this.startWatchdogTimer = window.setTimeout(() => {
+      if (
+        !utteranceStarted &&
+        !utteranceFinished &&
+        mySeq === this.speakSequence &&
+        !window.speechSynthesis.speaking
+      ) {
+        utteranceFinished = true;
+        cleanup();
+        try {
+          window.speechSynthesis.cancel();
+          this.lastCancelAt = Date.now();
+        } catch {
+          // Ignore cancel error
+        }
+        options?.onUnavailable?.(SUPPORTED_LANGUAGES[language].ttsUnavailableWarning);
+        options?.onError?.();
+      }
+    }, 2000);
 
     window.speechSynthesis.speak(utterance);
     return { started: true, voiceAvailable: true, mode: 'device_tts' };
@@ -201,6 +422,53 @@ export class HybridSpeechSynthesisAdapter implements SpeechSynthesisAdapter {
     }
   }
 
+  async prefetchTexts(
+    texts: string[],
+    language: LanguageCode,
+    geminiConfigured?: boolean,
+  ): Promise<void> {
+    if (typeof window === 'undefined') return;
+    const checkOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false;
+    if (geminiConfigured === false || !checkOnline()) return;
+
+    for (const raw of texts) {
+      if (!checkOnline()) return;
+      const clean = raw.trim();
+      if (!clean) continue;
+      const cacheKey = `${language}:${clean}`;
+      if (this.inFlightPrefetch.has(cacheKey)) continue;
+      const existing = await this.cacheGet(cacheKey);
+      if (existing) continue;
+
+      this.inFlightPrefetch.add(cacheKey);
+      try {
+        const res = await fetch('/api/voice/tts', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'PranaVoice',
+          },
+          body: JSON.stringify({ text: clean.slice(0, 1200), language }),
+          signal: AbortSignal.timeout(8000),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            audioBase64?: string;
+            mimeType?: string;
+          };
+          if (data.audioBase64) {
+            const mime = data.mimeType || 'audio/wav';
+            this.cachePut(cacheKey, `data:${mime};base64,${data.audioBase64}`);
+          }
+        }
+      } catch {
+        // Prefetch is best-effort; ignore failures
+      } finally {
+        this.inFlightPrefetch.delete(cacheKey);
+      }
+    }
+  }
+
   async speak(
     text: string,
     language: LanguageCode,
@@ -218,8 +486,11 @@ export class HybridSpeechSynthesisAdapter implements SpeechSynthesisAdapter {
     const rate = options?.rate ?? 0.92;
     const cacheKey = `${language}:${clean}`;
 
-    // 1. Play cached AI voice clip immediately if available
-    const cached = this.audioCache.get(cacheKey);
+    // 1. Play cached AI voice clip (memory or IndexedDB) immediately when available — works 100% offline too!
+    const cached = await this.cacheGet(cacheKey);
+    if (mySeq !== this.speakSequence) {
+      return { started: false, voiceAvailable: true, mode: 'unavailable' };
+    }
     if (cached) {
       const ok = await this.playAudioDataUrl(cached, rate, options);
       if (ok) {
@@ -247,7 +518,7 @@ export class HybridSpeechSynthesisAdapter implements SpeechSynthesisAdapter {
           },
           body: JSON.stringify({ text: clean.slice(0, 1200), language }),
           signal: AbortSignal.any
-            ? AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])
+            ? AbortSignal.any([controller.signal, AbortSignal.timeout(5000)])
             : controller.signal,
         });
 
@@ -289,7 +560,7 @@ export class HybridSpeechSynthesisAdapter implements SpeechSynthesisAdapter {
     }
 
     // 3. Offline or cloud-unavailable fallback: strictly match native voice in the exact selected language
-    return this.playNativeDeviceSpeech(clean, language, options);
+    return this.playNativeDeviceSpeech(clean, language, mySeq, options);
   }
 
   pause(): void {
@@ -312,6 +583,7 @@ export class HybridSpeechSynthesisAdapter implements SpeechSynthesisAdapter {
 
   stop(): void {
     this.speakSequence += 1;
+    this.clearSpeechTimers();
     if (this.activeAbort) {
       this.activeAbort.abort();
       this.activeAbort = null;
@@ -328,8 +600,21 @@ export class HybridSpeechSynthesisAdapter implements SpeechSynthesisAdapter {
       }
       this.activeAudio = null;
     }
+    if (this.activeUtterance) {
+      this.activeUtterance.onstart = null;
+      this.activeUtterance.onend = null;
+      this.activeUtterance.onerror = null;
+      this.activeUtterance = null;
+    }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
+      if (
+        window.speechSynthesis.speaking ||
+        window.speechSynthesis.pending ||
+        window.speechSynthesis.paused
+      ) {
+        window.speechSynthesis.cancel();
+        this.lastCancelAt = Date.now();
+      }
     }
   }
 }

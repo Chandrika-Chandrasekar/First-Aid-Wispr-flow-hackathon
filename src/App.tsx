@@ -139,22 +139,21 @@ export default function App() {
     document.title = `${UI_STRINGS[language].appName} — ${UI_STRINGS[language].tagline}`;
   }, [language]);
 
-  // Check Firestore connectivity on boot and server health
+  // Check Firestore connectivity on boot and server health when online
   useEffect(() => {
-    testFirestoreConnection();
-    if (isOnline) {
-      fetch('/api/health')
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data: { geminiConfigured?: boolean; googlePlacesConfigured?: boolean } | null) => {
-          if (data) {
-            setGeminiConfigured(Boolean(data.geminiConfigured));
-            setGooglePlacesConfigured(Boolean(data.googlePlacesConfigured));
-          }
-        })
-        .catch(() => {
-          // Ignore offline/network health check errors
-        });
-    }
+    if (!isOnline) return;
+    void testFirestoreConnection();
+    fetch('/api/health')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { geminiConfigured?: boolean; googlePlacesConfigured?: boolean } | null) => {
+        if (data) {
+          setGeminiConfigured(Boolean(data.geminiConfigured));
+          setGooglePlacesConfigured(Boolean(data.googlePlacesConfigured));
+        }
+      })
+      .catch(() => {
+        // Ignore offline/network health check errors
+      });
   }, [isOnline]);
 
   // Firebase Auth listener
@@ -221,6 +220,7 @@ export default function App() {
         onStart: () => setTtsStatus('speaking'),
         onEnd: () => setTtsStatus('idle'),
         onError: () => setTtsStatus('idle'),
+        onUnavailable: (warning) => setTtsWarning(warning),
       });
       if (!res.voiceAvailable && res.warningMessage) {
         setTtsWarning(res.warningMessage);
@@ -260,6 +260,7 @@ export default function App() {
               setTtsStatus('idle');
               finish(false);
             },
+            onUnavailable: (warning) => setTtsWarning(warning),
           })
           .then((res) => {
             if (!res.voiceAvailable && res.warningMessage) {
@@ -279,6 +280,32 @@ export default function App() {
     },
     [speechRate, isOnline, geminiConfigured],
   );
+
+  // Quietly cache active protocol steps in IndexedDB while online so Kannada/Hindi/English audio also works offline
+  useEffect(() => {
+    if (activeScreen !== 'voice' || !isOnline || !geminiConfigured) return;
+    if (language !== 'kn' && language !== 'hi' && speechSynthesisAdapter.hasNativeVoiceForLanguage(language)) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const p = getProtocolById(protocolId);
+      const ui = UI_STRINGS[language];
+      const dv = DASHBOARD_STRINGS[language].voice;
+      const texts: string[] = [];
+      p.steps.forEach((step, idx) => {
+        const stepText = `${ui.stepOf} ${step.stepNumber}: ${step.title[language]}. ${step.spokenInstruction[language]}`;
+        texts.push(stepText);
+        if (idx === 0) {
+          texts.push(`${p.title[language]}. ${dv.emergencyGuideIntro} ${stepText}`);
+        }
+      });
+      p.doNotDo[language].forEach((rule, dIdx) => {
+        texts.push(dIdx === 0 ? `${dv.doNotDoIntroVoice} ${rule}` : rule);
+      });
+      void speechSynthesisAdapter.prefetchTexts?.(texts, language, geminiConfigured);
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [activeScreen, isOnline, geminiConfigured, protocolId, language]);
 
   const speakCurrentStep = useCallback(
     (pid: ProtocolId, idx: number, lang: LanguageCode, rateOverride?: number) => {
@@ -689,6 +716,7 @@ export default function App() {
           interimTranscript={interimTranscript}
           isAnalyzing={isAnalyzing}
           speechRecognitionSupported={speechRecognitionAdapter.isSupported()}
+          ttsWarning={ttsWarning}
           nonEmergencyNotice={nonEmergencyNotice}
           onDismissNonEmergency={() => setNonEmergencyNotice(null)}
           onDismissMicError={() => setMicError(null)}

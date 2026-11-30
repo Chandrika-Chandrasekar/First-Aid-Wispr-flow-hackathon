@@ -11,6 +11,7 @@ import {
   Send,
   Shield,
   Users,
+  VolumeX,
   Wifi,
   WifiOff,
   X,
@@ -32,6 +33,7 @@ interface HomeScreenProps {
   interimTranscript: string;
   isAnalyzing: boolean;
   speechRecognitionSupported: boolean;
+  ttsWarning?: string | null;
   nonEmergencyNotice?: { query: string; message: string } | null;
   onDismissNonEmergency?: () => void;
   onDismissMicError?: () => void;
@@ -66,6 +68,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   interimTranscript,
   isAnalyzing,
   speechRecognitionSupported,
+  ttsWarning,
   nonEmergencyNotice,
   onDismissNonEmergency,
   onDismissMicError,
@@ -271,6 +274,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-sm text-amber-950 flex items-start gap-2.5">
                 <AlertTriangle className="w-5 h-5 shrink-0 text-amber-700 mt-0.5" />
                 <span>{d.micUnsupportedNotice}</span>
+              </div>
+            )}
+
+            {ttsWarning && (
+              <div
+                role="alert"
+                className="bg-amber-50 border border-amber-300 rounded-xl p-3.5 text-sm text-amber-950 flex items-start gap-2.5"
+              >
+                <VolumeX className="w-5 h-5 shrink-0 text-amber-800 mt-0.5" />
+                <span className="font-medium leading-relaxed">{ttsWarning}</span>
               </div>
             )}
 

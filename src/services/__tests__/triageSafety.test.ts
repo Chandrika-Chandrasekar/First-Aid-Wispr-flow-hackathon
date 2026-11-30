@@ -289,3 +289,161 @@ describe('Offline Speech Recognition & Localized Error Handling', () => {
   });
 });
 
+describe('Offline Speech Synthesis & Strict Non-Substitution', () => {
+  it('picks localService voice over remote voice offline and avoids unnecessary cancel() when idle', async () => {
+    const { HybridSpeechSynthesisAdapter } = await import(
+      '../voice/speechSynthesisAdapter'
+    );
+
+    const remoteVoice = {
+      name: 'Google India English',
+      lang: 'en-IN',
+      localService: false,
+      default: false,
+      voiceURI: 'Google',
+    };
+    const localVoice = {
+      name: 'System Local English',
+      lang: 'en-US',
+      localService: true,
+      default: true,
+      voiceURI: 'System',
+    };
+
+    let cancelCalls = 0;
+    const spokenUtterances: Array<{ lang?: string; voice?: unknown; onstart?: () => void; onend?: () => void }> = [];
+
+    class MockUtterance {
+      text: string;
+      lang = '';
+      voice: unknown = null;
+      rate = 1;
+      pitch = 1;
+      onstart: (() => void) | null = null;
+      onend: (() => void) | null = null;
+      onerror: ((ev: unknown) => void) | null = null;
+      constructor(text: string) {
+        this.text = text;
+      }
+    }
+
+    const originalWindow = (globalThis as unknown as { window?: unknown }).window;
+    const originalUtterance = (globalThis as unknown as { SpeechSynthesisUtterance?: unknown })
+      .SpeechSynthesisUtterance;
+
+    (globalThis as unknown as { SpeechSynthesisUtterance: unknown }).SpeechSynthesisUtterance =
+      MockUtterance;
+    (globalThis as unknown as { window: unknown }).window = {
+      setTimeout: globalThis.setTimeout.bind(globalThis),
+      clearTimeout: globalThis.clearTimeout.bind(globalThis),
+      setInterval: globalThis.setInterval.bind(globalThis),
+      clearInterval: globalThis.clearInterval.bind(globalThis),
+      speechSynthesis: {
+        speaking: false,
+        pending: false,
+        paused: false,
+        getVoices: () => [remoteVoice, localVoice],
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        cancel: () => {
+          cancelCalls += 1;
+        },
+        resume: () => {},
+        speak: (u: { lang?: string; voice?: unknown; onstart?: () => void; onend?: () => void }) => {
+          spokenUtterances.push(u);
+          u?.onstart?.();
+          u?.onend?.();
+        },
+      },
+    };
+
+    try {
+      const adapter = new HybridSpeechSynthesisAdapter();
+      let ended = false;
+      const res = await adapter.speak('Press firmly on the wound', 'en', {
+        isOnline: false,
+        geminiConfigured: false,
+        onEnd: () => {
+          ended = true;
+        },
+      });
+
+      expect(res.started).toBe(true);
+      expect(res.mode).toBe('device_tts');
+      expect(cancelCalls).toBe(0);
+      expect(spokenUtterances).toHaveLength(1);
+      expect(spokenUtterances[0].voice).toBe(localVoice);
+      expect(spokenUtterances[0].lang).toBe('en-US');
+      expect(ended).toBe(true);
+    } finally {
+      if (originalWindow === undefined) {
+        delete (globalThis as unknown as { window?: unknown }).window;
+      } else {
+        (globalThis as unknown as { window: unknown }).window = originalWindow;
+      }
+      if (originalUtterance === undefined) {
+        delete (globalThis as unknown as { SpeechSynthesisUtterance?: unknown })
+          .SpeechSynthesisUtterance;
+      } else {
+        (globalThis as unknown as { SpeechSynthesisUtterance: unknown }).SpeechSynthesisUtterance =
+          originalUtterance;
+      }
+    }
+  });
+
+  it('never substitutes English voice when Kannada voice is unavailable offline', async () => {
+    const { HybridSpeechSynthesisAdapter } = await import(
+      '../voice/speechSynthesisAdapter'
+    );
+
+    const englishVoice = {
+      name: 'System Local English',
+      lang: 'en-US',
+      localService: true,
+      default: true,
+      voiceURI: 'System',
+    };
+
+    let spoke = false;
+    const originalWindow = (globalThis as unknown as { window?: unknown }).window;
+    (globalThis as unknown as { window: unknown }).window = {
+      setTimeout: globalThis.setTimeout.bind(globalThis),
+      clearTimeout: globalThis.clearTimeout.bind(globalThis),
+      setInterval: globalThis.setInterval.bind(globalThis),
+      clearInterval: globalThis.clearInterval.bind(globalThis),
+      speechSynthesis: {
+        speaking: false,
+        pending: false,
+        paused: false,
+        getVoices: () => [englishVoice],
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        cancel: () => {},
+        resume: () => {},
+        speak: () => {
+          spoke = true;
+        },
+      },
+    };
+
+    try {
+      const adapter = new HybridSpeechSynthesisAdapter();
+      const res = await adapter.speak('ರಕ್ತಸ್ರಾವವನ್ನು ನಿಲ್ಲಿಸಿ', 'kn', {
+        isOnline: false,
+        geminiConfigured: false,
+      });
+
+      expect(spoke).toBe(false);
+      expect(res.started).toBe(false);
+      expect(res.voiceAvailable).toBe(false);
+      expect(res.mode).toBe('unavailable');
+      expect(res.warningMessage).toContain('ಕನ್ನಡ');
+    } finally {
+      if (originalWindow === undefined) {
+        delete (globalThis as unknown as { window?: unknown }).window;
+      } else {
+        (globalThis as unknown as { window: unknown }).window = originalWindow;
+      }
+    }
+  });
+});
