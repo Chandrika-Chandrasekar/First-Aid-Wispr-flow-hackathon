@@ -361,7 +361,11 @@ export const VoiceAssistantScreen: React.FC<VoiceAssistantScreenProps> = ({
             </div>
           </div>
 
-          <EmergencyToolsPanel protocolId={protocol.id} language={language} />
+          <EmergencyToolsPanel
+            protocolId={protocol.id}
+            language={language}
+            patientAgeGroup={triageContext.patientAgeGroup}
+          />
 
           {/* All Steps Rendered Completely in Order */}
           <div className="space-y-4">

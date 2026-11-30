@@ -8,11 +8,13 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import type { LanguageCode, ProtocolId } from '../types/emergency';
+import type { LanguageCode, PatientAgeGroup, ProtocolId } from '../types/emergency';
+import { CprVisualCoach } from './CprVisualCoach';
 
 interface EmergencyToolsPanelProps {
   protocolId: ProtocolId;
   language: LanguageCode;
+  patientAgeGroup?: PatientAgeGroup;
 }
 
 const CPR_LABELS: Record<
@@ -161,6 +163,7 @@ function playAudioTone(
 export const EmergencyToolsPanel: React.FC<EmergencyToolsPanelProps> = ({
   protocolId,
   language,
+  patientAgeGroup,
 }) => {
   // CPR Metronome State
   const [cprRunning, setCprRunning] = useState(false);
@@ -272,7 +275,22 @@ export const EmergencyToolsPanel: React.FC<EmergencyToolsPanelProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center bg-red-50/70 border border-red-200 rounded-xl p-4">
+        <CprVisualCoach
+          language={language}
+          bpm={cprBpm}
+          isRunning={cprRunning}
+          compressionCount={cprCount}
+          initialAgeGroup={patientAgeGroup}
+          onTogglePlay={() => setCprRunning((prev) => !prev)}
+          onReset={() => {
+            setCprRunning(false);
+            setCprCount(0);
+            setCprBeatActive(false);
+          }}
+        />
+
+        <div className="border-t border-slate-200 pt-4">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center bg-red-50/70 rounded-xl p-4">
           {/* Visual Pulse Circle */}
           <div className="sm:col-span-4 flex items-center gap-3.5">
             <div
@@ -289,7 +307,7 @@ export const EmergencyToolsPanel: React.FC<EmergencyToolsPanelProps> = ({
                 {inCycleCount} / 30
               </div>
               <div className="text-xs text-slate-600">{l.compressionsLabel}</div>
-              <div className="text-[11px] font-semibold text-red-800 mt-0.5">
+              <div className="text-[11px] font-semibold text-red-800 mt-0.5 tabular-nums">
                 {l.cyclesLabel}: {completedCycles}
               </div>
             </div>
@@ -330,6 +348,7 @@ export const EmergencyToolsPanel: React.FC<EmergencyToolsPanelProps> = ({
               <RotateCcw className="w-4 h-4" />
               <span>{l.resetBtn}</span>
             </button>
+          </div>
           </div>
         </div>
 

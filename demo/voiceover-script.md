@@ -30,23 +30,23 @@ Total duration: **150 seconds (02:30)** at `1280×720 @ 30fps`, silent video rea
 ### 6. Concept 3 — Triage Branching & 112 / 108 Dialer Modal (00:58 – 01:13)
 > "Concept three: dynamic safety branching. Answering No to normal breathing jumps straight to CPR, while 112 and 108 calls always require explicit confirmation."
 
-### 7. Concept 4 — Resilient OpenStreetMap Hospital Fallback (01:13 – 01:28)
-> "Concept four: resilient hospital discovery. Without a Google Maps key, PranaVoice automatically uses OpenStreetMap to map and rank real nearby hospitals."
+### 7. Concept 4 — Resilient OpenStreetMap & Offline Hospital Fallback (01:13 – 01:28)
+> "Concept four: resilient hospital discovery. Without a Google Maps key, PranaVoice falls back to OpenStreetMap—and offline to a 6-city trauma directory and cached lookup."
 
-### 8. Concept 5 — Offline PWA Guides & Local Contacts (01:28 – 01:41)
-> "Concept five: offline PWA readiness. All 16 first-aid guides, Indian national helplines, and personal contacts stay cached on the device without internet."
+### 8. Concept 5 — Offline PWA Guides, CPR Video Coach & Burn Timer (01:28 – 01:41)
+> "Concept five: offline PWA readiness. All 16 guides, an animated CPR video coach with 100–120 BPM beat, 20-minute burn timer, 6-city hospitals, and contacts work offline."
 
 ### 9. Concept 6a — Verified Responders & Transparent Diagnostics (01:41 – 01:49)
 > "Verified Responders coordinate credentialed volunteers, while Settings transparently report voice readiness and API key status."
 
-### 10. Concept 6b — Privacy Isolation & Zero-Key Architecture (01:49 – 01:57)
-> "Concept six: Firestore isolates responder phone PII into private subcollections, tracks clinical review status, and runs via a single Docker Compose command."
+### 10. Concept 6b — Privacy Isolation, API Security & Zero-Key Architecture (01:49 – 01:57)
+> "Concept six: Firestore isolates responder PII, Express rate-limits and verifies API origins, Vite splits bundles warning-free, and Docker Compose runs with zero keys."
 
 ### 11. Future Vision Part 1 — Regional Languages & Live ER Telemetry (01:57 – 02:11)
 > "Aiming for the future: first, scaling our modular registry to Tamil, Telugu, Malayalam, Bengali, and Marathi alongside formal Red Cross review and live hospital ER bed feeds."
 
-### 12. Future Vision Part 2 — Edge Offline Speech & Live Dispatch (02:11 – 02:23)
-> "Second, bringing on-device Indic speech models to rural dead zones, real-time hands-free CPR pacing, and instant SMS or push dispatch to verified nearby responders."
+### 12. Future Vision Part 2 — Edge Offline Speech, Duplex Voice & Live Dispatch (02:11 – 02:23)
+> "Second, bringing on-device Indic speech models to dead zones, continuous duplex barge-in voice coaching, and instant SMS or push dispatch to nearby responders."
 
 ### 13. Closing — Every Second Matters (02:23 – 02:30)
 > "PranaVoice: calm, structured, multilingual emergency guidance when every second matters. Run it anywhere with docker compose up."

@@ -12,6 +12,7 @@ import { DASHBOARD_STRINGS } from '../data/dashboardStrings';
 import { getProtocolImage } from '../data/protocolImages';
 import { PRIMARY_PROTOCOLS, getProtocolById } from '../data/protocols';
 import { UI_STRINGS } from '../data/uiStrings';
+import { EmergencyToolsPanel } from './EmergencyToolsPanel';
 import type {
   ClinicalReviewStatus,
   LanguageCode,
@@ -141,6 +142,9 @@ export const FirstAidScreen: React.FC<FirstAidScreenProps> = ({
               ))}
             </ul>
           </section>
+
+          {/* Interactive CPR Visual Coach + Metronome / Burn Cooling Timer */}
+          <EmergencyToolsPanel protocolId={protocol.id} language={language} />
 
           {/* Step-by-Step Instructions with Audio Playback */}
           <section className="space-y-4">

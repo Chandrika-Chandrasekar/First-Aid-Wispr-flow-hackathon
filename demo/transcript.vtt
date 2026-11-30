@@ -26,11 +26,11 @@ Concept three: dynamic safety branching. Answering No to normal breathing jumps 
 
 7
 00:01:13.200 --> 00:01:27.600
-Concept four: resilient hospital discovery. Without a Google Maps key, PranaVoice automatically uses OpenStreetMap to map and rank real nearby hospitals.
+Concept four: resilient hospital discovery. Without a Google Maps key, PranaVoice falls back to OpenStreetMap—and offline to a 6-city trauma directory and cached lookup.
 
 8
 00:01:28.200 --> 00:01:40.600
-Concept five: offline PWA readiness. All 16 first-aid guides, Indian national helplines, and personal contacts stay cached on the device without internet.
+Concept five: offline PWA readiness. All 16 guides, an animated CPR video coach with 100–120 BPM beat, 20-minute burn timer, 6-city hospitals, and contacts work offline.
 
 9
 00:01:41.200 --> 00:01:48.600
@@ -38,7 +38,7 @@ Verified Responders coordinate credentialed volunteers, while Settings transpare
 
 10
 00:01:49.200 --> 00:01:56.600
-Concept six: Firestore isolates responder phone PII into private subcollections, tracks clinical review status, and runs via a single Docker Compose command.
+Concept six: Firestore isolates responder PII, Express rate-limits and verifies API origins, Vite splits bundles warning-free, and Docker Compose runs with zero keys.
 
 11
 00:01:57.200 --> 00:02:10.600
@@ -46,7 +46,7 @@ Aiming for the future: first, scaling our modular registry to Tamil, Telugu, Mal
 
 12
 00:02:11.200 --> 00:02:22.600
-Second, bringing on-device Indic speech models to rural dead zones, real-time hands-free CPR pacing, and instant SMS or push dispatch to verified nearby responders.
+Second, bringing on-device Indic speech models to dead zones, continuous duplex barge-in voice coaching, and instant SMS or push dispatch to nearby responders.
 
 13
 00:02:23.200 --> 00:02:29.700
